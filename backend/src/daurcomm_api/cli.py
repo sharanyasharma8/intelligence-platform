@@ -37,6 +37,7 @@ async def create_admin(email: str, full_name: str, organization_name: str, passw
                 password_hash=hash_password(password),
                 role=UserRole.ADMIN,
                 is_active=True,
+                password_change_required=False,
             )
         )
         await session.commit()
