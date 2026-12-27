@@ -22,9 +22,14 @@ async def workspace_client():
     manager_id = uuid.uuid4()
     employee_id = uuid.uuid4()
     outsider_id = uuid.uuid4()
+    other_organization_id = uuid.uuid4()
+    other_employee_id = uuid.uuid4()
 
     async with factory() as session:
-        session.add(Organization(id=organization_id, name="DaurComm", slug="daurcomm-test"))
+        session.add_all([
+            Organization(id=organization_id, name="DaurComm", slug="daurcomm"),
+            Organization(id=other_organization_id, name="Other Organisation", slug="other-org"),
+        ])
         session.add_all(
             [
                 User(
@@ -59,6 +64,14 @@ async def workspace_client():
                     password_hash=hash_password("Outsider-password-123"),
                     role=UserRole.EMPLOYEE,
                 ),
+                User(
+                    id=other_employee_id,
+                    organization_id=other_organization_id,
+                    email="employee@daurcomm.test",
+                    full_name="Other Organisation Employee",
+                    password_hash=hash_password("Other-password-123"),
+                    role=UserRole.EMPLOYEE,
+                ),
             ]
         )
         await session.commit()
@@ -78,6 +91,7 @@ async def workspace_client():
                 "manager": manager_id,
                 "employee": employee_id,
                 "outsider": outsider_id,
+                "other_employee": other_employee_id,
             },
         }
 
@@ -124,6 +138,13 @@ async def test_project_membership_and_task_permissions(workspace_client):
         json={"user_id": str(ids["employee"]), "role": ProjectRole.MEMBER.value},
     )
     assert added.status_code == 201
+
+    cross_organisation_member = await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=manager_headers,
+        json={"user_id": str(ids["other_employee"]), "role": ProjectRole.MEMBER.value},
+    )
+    assert cross_organisation_member.status_code == 422
 
     task = await client.post(
         f"/api/v1/projects/{project_id}/tasks",
@@ -212,3 +233,100 @@ async def test_new_employee_must_change_initial_password(workspace_client):
 
     allowed = await client.get("/api/v1/projects", headers=headers)
     assert allowed.status_code == 200
+
+
+
+@pytest.mark.asyncio
+async def test_login_is_scoped_to_organisation(workspace_client):
+    client = workspace_client["client"]
+
+    default_org_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "employee@daurcomm.test", "password": "Employee-password-123"},
+    )
+    assert default_org_login.status_code == 200
+    default_headers = {"Authorization": f"Bearer {default_org_login.json()['access_token']}"}
+    default_user = await client.get("/api/v1/auth/me", headers=default_headers)
+    assert default_user.json()["full_name"] == "Project Employee"
+
+    other_org_login = await client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "employee@daurcomm.test",
+            "password": "Other-password-123",
+            "organization_slug": "other-org",
+        },
+    )
+    assert other_org_login.status_code == 200
+    other_headers = {"Authorization": f"Bearer {other_org_login.json()['access_token']}"}
+    other_user = await client.get("/api/v1/auth/me", headers=other_headers)
+    assert other_user.json()["full_name"] == "Other Organisation Employee"
+
+    wrong_org_password = await client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "employee@daurcomm.test",
+            "password": "Employee-password-123",
+            "organization_slug": "other-org",
+        },
+    )
+    assert wrong_org_password.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_admin_can_deactivate_and_reactivate_employee(workspace_client):
+    client = workspace_client["client"]
+    admin_token = await login(client, "admin@daurcomm.test", "Admin-password-123")
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    created = await client.post(
+        "/api/v1/organization/users",
+        headers=admin_headers,
+        json={
+            "email": "newhire@daurcomm.test",
+            "full_name": "New Hire",
+            "role": "employee",
+            "temporary_password": "Temporary-password-123",
+        },
+    )
+    assert created.status_code == 201
+    employee_id = created.json()["id"]
+
+    deactivated = await client.patch(
+        f"/api/v1/organization/users/{employee_id}/status",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert deactivated.status_code == 200
+    assert deactivated.json()["is_active"] is False
+
+    inactive_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "newhire@daurcomm.test", "password": "Temporary-password-123"},
+    )
+    assert inactive_login.status_code == 401
+
+    directory = await client.get("/api/v1/organization/users", headers=admin_headers)
+    directory_entry = next(item for item in directory.json() if item["id"] == employee_id)
+    assert directory_entry["is_active"] is False
+
+    reactivated = await client.patch(
+        f"/api/v1/organization/users/{employee_id}/status",
+        headers=admin_headers,
+        json={"is_active": True},
+    )
+    assert reactivated.status_code == 200
+    assert reactivated.json()["is_active"] is True
+
+    active_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "newhire@daurcomm.test", "password": "Temporary-password-123"},
+    )
+    assert active_login.status_code == 200
+
+    self_deactivation = await client.patch(
+        f"/api/v1/organization/users/{workspace_client['ids']['admin']}/status",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert self_deactivation.status_code == 403
