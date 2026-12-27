@@ -6,6 +6,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from daurcomm_api.models import (
+    CampaignStatus,
+    CampaignType,
     ProjectRole,
     ProjectStatus,
     TaskPriority,
@@ -235,3 +237,119 @@ class ActivityRead(BaseModel):
     actor_id: UUID | None
     actor_name: str | None
     created_at: datetime
+
+
+
+class ClientCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=180)
+    industry: str | None = Field(default=None, max_length=120)
+    website: str | None = Field(default=None, max_length=255)
+
+    @field_validator("name")
+    @classmethod
+    def normalise_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Client name must contain at least two characters.")
+        return value
+
+
+class ClientRead(APIModel):
+    id: UUID
+    name: str
+    industry: str | None
+    website: str | None
+    created_at: datetime
+
+
+class BrandCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=180)
+    category: str | None = Field(default=None, max_length=120)
+    website: str | None = Field(default=None, max_length=255)
+
+    @field_validator("name")
+    @classmethod
+    def normalise_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Brand name must contain at least two characters.")
+        return value
+
+
+class BrandRead(APIModel):
+    id: UUID
+    client_id: UUID
+    name: str
+    category: str | None
+    website: str | None
+    created_at: datetime
+
+
+class CampaignCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=180)
+    client_id: UUID
+    brand_id: UUID | None = None
+    project_id: UUID
+    campaign_type: CampaignType
+    objective: str | None = Field(default=None, max_length=5000)
+    start_date: datetime.date | None = None
+    end_date: datetime.date | None = None
+
+    @field_validator("name")
+    @classmethod
+    def normalise_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Campaign name must contain at least two characters.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "CampaignCreate":
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("Campaign end date cannot be before its start date.")
+        return self
+
+
+class CampaignUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=180)
+    brand_id: UUID | None = None
+    campaign_type: CampaignType | None = None
+    status: CampaignStatus | None = None
+    objective: str | None = Field(default=None, max_length=5000)
+    start_date: datetime.date | None = None
+    end_date: datetime.date | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self) -> "CampaignUpdate":
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("Campaign name cannot be cleared.")
+        if self.name is not None:
+            self.name = self.name.strip()
+            if len(self.name) < 2:
+                raise ValueError("Campaign name must contain at least two characters.")
+        if "status" in self.model_fields_set and self.status is None:
+            raise ValueError("Campaign status cannot be cleared.")
+        if "campaign_type" in self.model_fields_set and self.campaign_type is None:
+            raise ValueError("Campaign type cannot be cleared.")
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("Campaign end date cannot be before its start date.")
+        return self
+
+
+class CampaignRead(BaseModel):
+    id: UUID
+    client_id: UUID
+    client_name: str
+    brand_id: UUID | None
+    brand_name: str | None
+    project_id: UUID
+    project_name: str
+    name: str
+    campaign_type: CampaignType
+    status: CampaignStatus
+    objective: str | None
+    start_date: datetime.date | None
+    end_date: datetime.date | None
+    created_by_id: UUID
+    created_at: datetime
+    updated_at: datetime
