@@ -125,6 +125,14 @@ async def test_project_membership_and_task_permissions(workspace_client):
     assert created.status_code == 201
     project_id = created.json()["id"]
 
+    created_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=manager_headers,
+    )
+    assert created_activity.status_code == 200
+    assert [item["event_type"] for item in created_activity.json()] == ["project.created"]
+    assert created_activity.json()[0]["actor_name"] == "Project Manager"
+
     outsider_list = await client.get("/api/v1/projects", headers=outsider_headers)
     assert outsider_list.status_code == 200
     assert outsider_list.json() == []
@@ -138,6 +146,21 @@ async def test_project_membership_and_task_permissions(workspace_client):
         json={"user_id": str(ids["employee"]), "role": ProjectRole.MEMBER.value},
     )
     assert added.status_code == 201
+
+    member_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=manager_headers,
+    )
+    assert member_activity.status_code == 200
+    assert member_activity.json()[0]["event_type"] == "project.member_added"
+    assert member_activity.json()[0]["details"]["member_role"] == "member"
+
+    employee_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=employee_headers,
+    )
+    assert employee_activity.status_code == 200
+    assert len(employee_activity.json()) == 2
 
     cross_organisation_member = await client.post(
         f"/api/v1/projects/{project_id}/members",
@@ -158,6 +181,13 @@ async def test_project_membership_and_task_permissions(workspace_client):
     assert task.status_code == 201
     task_id = task.json()["id"]
 
+    task_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=manager_headers,
+    )
+    assert task_activity.json()[0]["event_type"] == "task.created"
+    assert task_activity.json()[0]["details"]["assignee_count"] == 1
+
     status_update = await client.patch(
         f"/api/v1/tasks/{task_id}",
         headers=employee_headers,
@@ -166,12 +196,34 @@ async def test_project_membership_and_task_permissions(workspace_client):
     assert status_update.status_code == 200
     assert status_update.json()["status"] == "in_progress"
 
+    status_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=employee_headers,
+    )
+    assert status_activity.json()[0]["event_type"] == "task.status_changed"
+    assert status_activity.json()[0]["actor_name"] == "Project Employee"
+    assert status_activity.json()[0]["details"]["status_from"] == "todo"
+    assert status_activity.json()[0]["details"]["status_to"] == "in_progress"
+
     forbidden_edit = await client.patch(
         f"/api/v1/tasks/{task_id}",
         headers=employee_headers,
         json={"title": "Change task scope"},
     )
     assert forbidden_edit.status_code == 403
+
+    forbidden_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=manager_headers,
+    )
+    event_types = [item["event_type"] for item in forbidden_activity.json()]
+    assert "task.updated" not in event_types
+
+    outsider_activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=outsider_headers,
+    )
+    assert outsider_activity.status_code == 404
 
     outsider_task = await client.get(
         f"/api/v1/projects/{project_id}/tasks",
