@@ -1,37 +1,37 @@
 # Foundation review
 
 Review date: 2026-12-27  
-Reviewed branch: `foundation/application-shell`  
+Reviewed branch: foundation/application-shell  
 Pull request: #1
 
 ## Verified status
 
-- 33 files are included in the foundation change.
-- GitHub Actions run #52151940155 completed successfully.
-- Backend checks: Ruff lint and Pytest passed.
-- Frontend checks: TypeScript check and Vite production build passed.
+- The current foundation pull request contains 38 changed files.
+- The original backend Ruff/Pytest checks and frontend TypeScript/Vite build passed.
+- A later run also passed backend checks, frontend checks, Compose configuration validation and separate API/web image builds.
 - The backend test suite currently contains one liveness test.
-- The PR is still a draft.
-- Docker Compose runtime, container startup and database persistence have not been verified by the CI workflow.
+- The latest workflow has been expanded to start the full Docker Compose stack and verify API/database readiness and web availability. Its result must be checked on the latest branch head before calling runtime validation complete.
+- The pull request remains a draft.
+- Authentication, business tables, migrations, business CRUD, project permissions, document processing and integrations remain unimplemented.
 
 ## What is useful and should be retained
 
 - React/TypeScript and FastAPI are suitable starting technologies.
 - PostgreSQL is a good source of truth for the connected business domains.
-- Docker Compose gives a zero-cost local development environment.
+- Docker Compose provides a zero-cost local development environment.
 - The empty states avoid inventing DaurComm business metrics.
-- The initial security and Akamai cost guardrails are good principles.
+- Initial security and Akamai cost guardrails are sound.
 - A modular monolith is the right initial deployment shape.
 
-## Findings to address
+## Findings and corrections
 
 ### P1: Frontend shell is a preview, not a complete frontend architecture
 
-The current UI is contained in one large `App.tsx` and uses component state to switch views. This does not provide stable URLs, deep links, route boundaries or testable feature modules.
+The current UI is still contained in one large App.tsx and uses component state to switch views. It does not yet provide stable URLs, deep links, route boundaries or testable feature modules.
 
-Correction:
+Required next correction:
 - Add React Router.
-- Split application shell, navigation, page layouts and feature pages.
+- Split the application shell, navigation, page layouts and feature pages.
 - Generate or share typed API contracts from OpenAPI.
 - Add Vitest/React Testing Library and Playwright coverage.
 - Keep empty states until real API data is connected.
@@ -40,64 +40,63 @@ Correction:
 
 There are no business models, migrations, authentication, authorisation policies, service boundaries or CRUD endpoints yet.
 
-Correction:
+Required next correction:
 - Add Alembic before the first business tables.
 - Define domain boundaries and application service patterns.
 - Implement authentication and project-level authorisation before exposing client data.
 - Add PostgreSQL integration tests and permission tests.
 
-### P1: Infrastructure includes an unused cache
+### P1: Unused queue dependency was premature
 
-Valkey is started by Compose and the API waits for it, but no queue or worker uses it yet. This creates an unnecessary startup dependency.
+Valkey was initially started by Compose and the API waited for it, although no queue or worker used it.
 
-Correction:
+Correction applied:
+- Removed Valkey from the default foundation stack.
 - Keep queue technology in the target architecture.
-- Introduce Valkey, RQ and a worker together with the first asynchronous use case, not before.
-- Until then, the API should depend only on services it actually needs.
+- Introduce Valkey, RQ and a worker together with the first real asynchronous use case.
 
-### P1: Health status label is too weakly defined
+### P1: Health status label needed a readiness check
 
-The UI calls the liveness route but displays a generic connected state. Liveness confirms the process responds, not that dependencies are ready.
+The UI originally called the liveness route but displayed a generic connected state. Liveness confirms the API process responds; it does not prove the database is ready.
 
-Correction:
-- Use the readiness route for the UI's dependency-ready indicator.
-- Keep liveness for orchestrator/process checks.
+Correction applied:
+- The UI now calls the database-backed readiness route for its dependency-ready indicator.
+- Keep liveness for process/orchestrator checks.
 
-### P2: CI does not prove the containerised stack works
+### P2: CI needed container/runtime coverage
 
-The current workflow checks backend lint/tests and frontend build, but it does not build Docker images or verify the Compose configuration.
+The original workflow checked backend lint/tests and frontend build only.
 
-Correction:
-- Add Docker Compose configuration validation.
-- Build backend and frontend images in CI.
-- Add a database-backed readiness integration test.
-- Add an eventual Playwright smoke workflow.
+Correction applied:
+- Added Docker Compose configuration validation and API/web image builds.
+- Expanded the latest workflow to start the complete Compose stack and poll API/database readiness and web availability.
+- Confirm the latest run's conclusion before declaring runtime validation complete.
 
 ### P2: Dependency and release reproducibility
 
-The frontend has no committed lockfile and CI uses `npm install`. Python dependencies are bounded by version ranges but not locked.
+The frontend has no committed lockfile and CI uses npm install. Python dependencies are bounded by version ranges but not locked.
 
-Correction:
+Required next correction:
 - Generate and commit the frontend package lock.
-- Use `npm ci` in CI and container builds.
+- Use npm ci in CI and container builds.
 - Add a Python lock/constraints strategy when the dependency set stabilises.
 - Pin container images more tightly for deployment builds.
 
 ### P2: Akamai integration is currently a safe placeholder
 
-The Terraform file declares the Linode provider but provisions no infrastructure. This is correct under a zero-spend rule, but it must not be described as an Akamai deployment.
+The Terraform file declares the Linode provider but provisions no infrastructure. This is correct under a zero-spend rule, but it is not an Akamai deployment.
 
-Correction:
+Required next correction:
 - Validate provider configuration and Terraform formatting in CI without applying.
 - Keep paid resources out of default plans.
 - Add deployment modules only after account credits or funding are verified.
 
 ## Review conclusion
 
-The foundation is a useful scaffold and its configured CI has passed. It is not yet a working business application, and there is no basis to claim production readiness.
+The foundation is a useful scaffold. The original CI passed; the later CI also passed image builds. Full-stack Compose runtime validation is pending the latest workflow result.
 
-Do not add speculative feature screens or ML models next. First align the product scope and domain model, then implement the first complete vertical slice: identity, project access, projects and tasks.
+Do not add speculative feature screens or ML models next. Follow the approved product roadmap: after Phase 0 workflow/data validation, implement the first complete vertical slice for identity, project access, projects and tasks.
 
 ## Repository handling
 
-The repository was observed as public during this review. Keep it free of DaurComm data and credentials; change visibility to private before any company information, OAuth credentials or historical campaign files are added.
+The repository was observed as public during this review. Keep it free of DaurComm data and credentials. Change visibility to private before any company information, employee records, creator contact data or OAuth credentials are added.
