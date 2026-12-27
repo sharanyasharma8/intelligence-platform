@@ -389,3 +389,91 @@ async def test_admin_can_deactivate_and_reactivate_employee(workspace_client):
         json={"is_active": False},
     )
     assert self_deactivation.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_activity_records_project_and_assignment_changes(workspace_client):
+    client = workspace_client["client"]
+    ids = workspace_client["ids"]
+    manager_token = await login(client, "manager@daurcomm.test", "Manager-password-123")
+    manager_headers = {"Authorization": f"Bearer {manager_token}"}
+
+    created = await client.post(
+        "/api/v1/projects",
+        headers=manager_headers,
+        json={"name": "Activity history project"},
+    )
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+
+    added = await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=manager_headers,
+        json={"user_id": str(ids["employee"]), "role": "member"},
+    )
+    assert added.status_code == 201
+
+    task = await client.post(
+        f"/api/v1/projects/{project_id}/tasks",
+        headers=manager_headers,
+        json={"title": "Track event history", "assignee_ids": [str(ids["employee"])]},
+    )
+    assert task.status_code == 201
+    task_id = task.json()["id"]
+
+    updated_project = await client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers=manager_headers,
+        json={"status": "on_hold"},
+    )
+    assert updated_project.status_code == 200
+    assert updated_project.json()["status"] == "on_hold"
+
+    replaced = await client.put(
+        f"/api/v1/tasks/{task_id}/assignees",
+        headers=manager_headers,
+        json=[],
+    )
+    assert replaced.status_code == 200
+    assert replaced.json() == []
+
+    no_op_replace = await client.put(
+        f"/api/v1/tasks/{task_id}/assignees",
+        headers=manager_headers,
+        json=[],
+    )
+    assert no_op_replace.status_code == 200
+
+    history = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=manager_headers,
+    )
+    assert history.status_code == 200
+    events = history.json()
+    event_types = [event["event_type"] for event in events]
+    assert len(events) == 5
+    assert event_types[0] == "task.assignees_changed"
+    assert "project.updated" in event_types
+    assignment_event = events[0]
+    assert assignment_event["details"] == {"added_count": 0, "removed_count": 1}
+
+    paginated = await client.get(
+        f"/api/v1/projects/{project_id}/activity?limit=1",
+        headers=manager_headers,
+    )
+    assert paginated.status_code == 200
+    assert len(paginated.json()) == 1
+    assert paginated.json()[0]["id"] == events[0]["id"]
+
+    empty_page = await client.get(
+        f"/api/v1/projects/{project_id}/activity?offset=100",
+        headers=manager_headers,
+    )
+    assert empty_page.status_code == 200
+    assert empty_page.json() == []
+
+    invalid_limit = await client.get(
+        f"/api/v1/projects/{project_id}/activity?limit=101",
+        headers=manager_headers,
+    )
+    assert invalid_limit.status_code == 422
