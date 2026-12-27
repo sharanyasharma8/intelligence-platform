@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
@@ -33,5 +34,6 @@ def record_activity(
             target_id=target_id,
             summary=summary,
             details=details or {},
+            created_at=datetime.now(timezone.utc),
         )
     )
