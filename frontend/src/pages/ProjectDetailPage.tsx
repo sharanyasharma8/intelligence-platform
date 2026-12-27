@@ -16,6 +16,7 @@ type Activity = {
   event_type: string;
   summary: string;
   actor_name: string | null;
+  details: Record<string, unknown>;
   created_at: string;
 };
 
@@ -177,15 +178,20 @@ export default function ProjectDetailPage() {
             <div className="empty-message"><strong>No activity yet.</strong><span>Project updates, member changes and task progress will appear here.</span></div>
           ) : (
             <div className="activity-feed">
-              {activity.data?.map((event) => (
+              {activity.data?.map((event) => {
+                const resourceLabel = typeof event.details.resource_label === "string"
+                  ? ` · ${event.details.resource_label}`
+                  : "";
+                return (
                 <article className="activity-item" key={event.id}>
                   <span className="activity-marker" aria-hidden="true" />
                   <div className="activity-copy">
-                    <div><strong>{event.actor_name ?? "System"}</strong><span>{event.summary}</span></div>
+                    <div><strong>{event.actor_name ?? "System"}</strong><span>{event.summary}{resourceLabel}</span></div>
                     <time dateTime={event.created_at}>{formatActivityTime(event.created_at)}</time>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
       </section>
