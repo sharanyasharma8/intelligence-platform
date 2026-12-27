@@ -23,6 +23,18 @@ export default function TeamPage() {
     enabled: user?.role === "admin" || user?.role === "manager"
   });
 
+  const updateStatus = useMutation({
+    mutationFn: (employee: Employee) => apiRequest<Employee>(`/api/v1/organization/users/${employee.id}/status`, {
+      method: "PATCH",
+      body: { is_active: !employee.is_active }
+    }),
+    onSuccess: async () => {
+      setError("");
+      await client.invalidateQueries({ queryKey: ["employees"] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Employee status could not be be changed.")
+  });
+
   const createEmployee = useMutation({
     mutationFn: () => apiRequest<Employee>("/api/v1/organization/users", {
       method: "POST",
@@ -69,8 +81,9 @@ export default function TeamPage() {
           </form>
         </section>
       )}
+      {error && <div className="form-error" role="alert">{error}</div>}
       <section className="content-panel">
-        <div className="panel-heading"><div><h2><Users size={17} /> Employee directory</h2><p>Only managers and administrators can view this list.</p></div></div>
+        <div className="panel-heading"><div><h2><Users size={17} /> Employee directory</h2><p>Only managers and administrators can view this list. Inactive accounts cannot sign in.</p></div></div>
         {employees.isLoading ? <div className="empty-message">Loading team...</div> :
           employees.isError ? <div className="empty-message error-text">The employee directory could not be loaded.</div> :
           <div className="member-list">
@@ -78,7 +91,17 @@ export default function TeamPage() {
               <div className="member-item" key={employee.id}>
                 <div className="member-avatar">{employee.full_name.slice(0, 1).toUpperCase()}</div>
                 <div className="member-copy"><strong>{employee.full_name}</strong><span>{employee.email}</span></div>
-                <span className="member-role">{employee.role}</span>
+                <span className="member-role">{employee.role} · {employee.is_active ? "Active" : "Inactive"}</span>
+                {user.role === "admin" && employee.id !== user.id && (
+                  <button
+                    className="text-button"
+                    type="button"
+                    disabled={updateStatus.isPending}
+                    onClick={() => updateStatus.mutate(employee)}
+                  >
+                    {employee.is_active ? "Deactivate" : "Reactivate"}
+                  </button>
+                )}
               </div>
             ))}
             {employees.data?.length === 0 && <div className="empty-message">No employees found.</div>}
