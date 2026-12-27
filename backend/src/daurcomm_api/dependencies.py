@@ -27,11 +27,15 @@ async def get_current_user(
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise unauthorized
     try:
-        user_id = decode_access_token(credentials.credentials)
+        user_id, token_version = decode_access_token(credentials.credentials)
     except (jwt.InvalidTokenError, ValueError):
         raise unauthorized from None
 
-    user = await session.scalar(select(User).where(User.id == user_id, User.is_active.is_(True)))
+    user = await session.scalar(select(User).where(
+            User.id == user_id,
+            User.is_active.is_(True),
+            User.token_version == token_version,
+        ))
     if user is None:
         raise unauthorized
 
