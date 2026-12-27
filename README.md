@@ -18,7 +18,8 @@ This is an integrated operations system, not a generic HRMS or a collection of d
 ## Product and architecture decisions
 
 - [Product brief and definition of done](docs/product/product-brief.md)
-- [Platform architecture and business impact blueprint](docs/platform-blueprint.md)\n- [Target system architecture](docs/architecture/target-architecture.md)
+- [Platform architecture and business impact blueprint](docs/platform-blueprint.md)
+- [Target system architecture](docs/architecture/target-architecture.md)
 - [Domain model direction](docs/architecture/domain-model.md)
 - [Foundation review](docs/architecture/foundation-review.md)
 - [Delivery roadmap and milestone exit criteria](docs/development/roadmap.md)
@@ -43,7 +44,13 @@ This is an integrated operations system, not a generic HRMS or a collection of d
 
 The architecture is a modular monolith. Do not introduce microservices, Kubernetes, Kafka or a separate vector database without measured need.
 
-## Expected operating impact\n\nThe planning model estimates **5.75 hours of recoverable repetitive effort per campaign** across brief handling, follow-ups, creator research, coordination, deliverable tracking and reporting. At 20 campaigns per month, that is an illustrative 115 hours of capacity per month (about 0.72 of a 160-hour work month). These are assumptions for pilot validation, not measured DaurComm savings. The blueprint documents the calculations, cost assumptions and measurement method.\n\nThe proposed adoption path starts with 8–12 internal users and 3–5 client workspaces, then expands only after the pilot is proven. These are planning cohorts, not claims about DaurComm's actual headcount or client count.\n\n## Current implementation
+## Expected operating impact
+
+The planning model estimates **5.75 hours of recoverable repetitive effort per campaign** across brief handling, follow-ups, creator research, coordination, deliverable tracking and reporting. At 20 campaigns per month, that is an illustrative 115 hours of capacity per month (about 0.72 of a 160-hour work month). These are assumptions for pilot validation, not measured DaurComm savings. The blueprint documents the calculations, cost assumptions and measurement method.
+
+The proposed adoption path starts with 8–12 internal users and 3–5 client workspaces, then expands only after the pilot is proven. These are planning cohorts, not claims about DaurComm's actual headcount or client count.
+
+## Current implementation
 
 The `foundation/application-shell` branch contains the application shell, FastAPI health endpoints, local PostgreSQL, Docker Compose, CI and product/architecture documentation.
 
