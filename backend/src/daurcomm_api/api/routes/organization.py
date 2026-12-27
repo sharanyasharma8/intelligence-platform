@@ -97,6 +97,8 @@ async def update_user_status(
                 detail="The organisation must retain at least one active administrator.",
             )
 
+    if target.is_active != payload.is_active:
+        target.token_version += 1
     target.is_active = payload.is_active
     await session.commit()
     await session.refresh(target)
