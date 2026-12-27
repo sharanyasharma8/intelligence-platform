@@ -23,7 +23,7 @@ class Base(DeclarativeBase):
     pass
 
 
-class UserRole(str, enum.StrEnum):
+class UserRole(enum.StrEnum):
     ADMIN = "admin"
     MANAGER = "manager"
     EMPLOYEE = "employee"
