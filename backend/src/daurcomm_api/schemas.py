@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -292,7 +292,7 @@ class CampaignCreate(BaseModel):
     project_id: UUID
     campaign_type: CampaignType
     objective: str | None = Field(default=None, max_length=5000)
-    start_date: datetime.date | None = None
+    start_date: date | None = None
     end_date: datetime.date | None = None
 
     @field_validator("name")
