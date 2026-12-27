@@ -1,0 +1,115 @@
+# Domain model and data contract direction
+
+This document describes the concepts that need to exist in the domain model. It is not yet a final SQL schema. Confirm relationships and field definitions with DaurComm before writing migrations.
+
+## Organisation and access
+
+| Concept | Key information |
+|---|---|
+| Organisation | DaurComm workspace and organisation settings |
+| User | Login identity, status and authentication metadata |
+| Employee profile | Team, title, manager, working preferences |
+| Role | Organisation-level permission bundle |
+| Role assignment | User-to-role relationship and scope |
+| Project membership | User, project, membership role and access status |
+| Audit event | Actor, action, target, time, result and correlation ID |
+
+Use one organisation for the first release. Keep client data partitioned by explicit client/project relationships and authorisation rules. Do not build generic multi-tenant SaaS tenancy until there is a real requirement.
+
+## Client and work management
+
+| Concept | Key information |
+|---|---|
+| Client | Legal/business identity and account owner |
+| Brand | Client-owned brand identity, category and guidelines |
+| Contact | Client contact and approved communication channels |
+| Project | General work container, owner, status and dates |
+| Project membership | Project access and responsibilities |
+| Task | Title, description, status, priority, due date and project |
+| Task assignment | One or more assigned employees and assignment role |
+| Comment/activity | Discussion and auditable project updates |
+
+A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately.
+
+## Campaign and creator management
+
+| Concept | Key information |
+|---|---|
+| Campaign | Brand, objective, brief, dates, budget, status |
+| Campaign requirement | Required field, value, source, status and validation |
+| Creator | Stable identity and known profile information |
+| Creator platform account | Platform, handle, canonical URL and verification date |
+| Creator snapshot | Timestamped follower/audience/engagement observations and source |
+| Campaign participation | Campaign/creator link, shortlist/selected status, fee and terms |
+| Deliverable | Format, quantity, due date, approval and publication state |
+| Campaign cost | Amount, currency, category, source and approval |
+| Performance observation | Metric, value, unit, time period, source and attribution notes |
+
+Creator identity and platform accounts must be separate: one creator can have multiple channels and handles can change over time.
+
+## Documents and ingestion
+
+| Concept | Key information |
+|---|---|
+| Source file | Storage key, checksum, MIME type, size, uploader, source and access classification |
+| File version | Immutable file/version relationship |
+| Ingestion batch | Import source, start/end status, counts and errors |
+| Extraction run | Parser/model version, timestamp and status |
+| Extracted field candidate | Field name, raw value, normalised value, confidence and source location |
+| Review decision | Reviewer, accepted/rejected/corrected state and timestamp |
+| Data-quality finding | Rule, severity, affected record and resolution |
+
+An extracted field is a candidate until validated. It must not silently overwrite the canonical business record.
+
+## Communications and scheduling
+
+| Concept | Key information |
+|---|---|
+| Integration connection | Provider, connected user, scopes and encrypted credentials reference |
+| Email thread | Provider thread ID, participants and relevant client/project/campaign context |
+| Email message | Provider message ID, headers, direction, timestamp and processing state |
+| Automation rule | Trigger, conditions, permitted action, approval level and limits |
+| Automation execution | Rule version, input references, idempotency key, result and audit link |
+| Meeting request | Duration, time range, timezone, required and optional attendees |
+| Meeting | Provider event reference, organiser, selected time and status |
+| Meeting participant | User, attendance role and response status |
+
+Do not store a user's full calendar event history. Query free/busy data only with permission and retain the minimum booking metadata needed for the application.
+
+## Social content and analytics
+
+| Concept | Key information |
+|---|---|
+| Social account | Platform, DaurComm account, connection and permissions |
+| Content item | Topic, caption, format, owner, status and intended date |
+| Content asset | Media reference, rights/usage metadata and version |
+| Publishing attempt | Provider response, status and idempotency key |
+| Content metric | Metric definition, value, observation time and source |
+| Trend observation | Source, observed time, topic/audio reference, freshness and permitted usage notes |
+
+A trend observation is time-sensitive and must carry a last-checked timestamp. Historical performance is not proof of current trend status.
+
+## Marketing intelligence and recommendations
+
+| Concept | Key information |
+|---|---|
+| Metric definition | Name, platform, formula/version, unit and comparability notes |
+| Recommendation run | Campaign context, data cutoff, ranking/model version and generation status |
+| Recommendation candidate | Candidate creator/strategy, score, reasons and source evidence |
+| Recommendation feedback | Accepted, modified or rejected state and reason |
+| Outcome evaluation | Observed result and evaluation method |
+
+Recommendations must be reproducible enough to explain why a candidate appeared and which historical observations contributed.
+
+## Core data invariants
+
+1. All money values include currency and source.
+2. All time values are timezone-aware or explicitly date-only.
+3. Every imported observation identifies its source and import batch.
+4. Every performance metric uses a versioned definition.
+5. No source file is overwritten by an extraction result.
+6. A task cannot be read or updated without project access.
+7. Client-scoped retrieval applies access filters before semantic ranking.
+8. External operations use idempotency and audit records.
+9. Deleted or corrected source data leaves an audit trail according to the agreed retention policy.
+10. Predictions and model-generated suggestions are clearly distinguished from observed facts.

@@ -1,106 +1,117 @@
 # DaurComm Intelligence Platform
 
-A modular business operations and marketing intelligence platform for DaurComm.
+An internal operations and marketing-intelligence platform for DaurComm.
 
-The product is intended to connect employee workspaces, client and campaign operations, document intelligence, communication automation, creator intelligence, social content planning and reporting through one permission-aware application.
+## End goal
 
-## Project principles
+Deliver a secure, usable pilot that lets a small DaurComm team manage an authorised campaign from brief intake through employee execution, creator recommendations and performance reporting.
 
-- **Evidence before automation:** extracted facts and recommendations retain source references and are reviewable.
-- **Secure by default:** client and project access is enforced by the backend, not merely hidden in the UI.
-- **Human control:** external actions such as sending consequential emails, publishing content and making commercial commitments require explicit policy and approval.
-- **Zero-cost development:** the default development environment uses open-source software and local services. Cloud resources are not provisioned automatically.
-- **Modular, not distributed:** start with a modular monolith and background workers. Split services only when an evidenced need emerges.
-- **No fabricated business data:** dashboards show empty states until real data is connected. Demonstration fixtures must be clearly labelled.
+The platform connects:
+- Employee workspaces, projects, tasks, permissions and meeting scheduling.
+- Client, brand and campaign workspaces.
+- Document ingestion, brief completeness checks and controlled communication automation.
+- Five-year historical campaign and creator intelligence.
+- DaurComm's own content planning and reporting.
 
-## Initial technology direction
+The product is one integrated application, not a generic HRMS or a set of disconnected dashboards.
+
+## Product and architecture decisions
+
+- [Product brief and definition of done](docs/product/product-brief.md)
+- [Target system architecture](docs/architecture/target-architecture.md)
+- [Domain model direction](docs/architecture/domain-model.md)
+- [Foundation review](docs/architecture/foundation-review.md)
+- [Delivery roadmap and milestone exit criteria](docs/development/roadmap.md)
+- [Security and data handling](docs/security/data-handling.md)
+- [Akamai deployment and cost guardrails](docs/architecture/akamai-deployment.md)
+- [ADR: modular monolith](docs/architecture/decisions/0001-modular-monolith.md)
+
+## Technology baseline
 
 | Area | Technology |
 |---|---|
-| Web application | React, TypeScript, Vite |
+| Web | React, TypeScript, Vite |
 | API | Python, FastAPI, Pydantic |
-| Persistence | PostgreSQL |
-| Vector retrieval | pgvector (introduced with the intelligence milestone) |
-| Background jobs | Valkey/Redis and RQ (introduced with automation workers) |
+| Database | PostgreSQL |
+| Semantic retrieval | pgvector when the intelligence milestone requires it |
+| Background jobs | Valkey + RQ when asynchronous workflows are introduced |
 | Data and ML | Python, Pandas, scikit-learn |
-| Local document/LLM processing | Pluggable open-source tools; no paid API dependency |
+| Document processing | Open-source parsers and OCR |
+| Local AI | Pluggable open-weight models; no paid AI API dependency |
 | Local environment | Docker Compose |
-| Cloud direction | Akamai Cloud, provisioned only with approved funding/credits |
-| Infrastructure as code | Terraform with the Linode/Akamai Cloud provider |
+| Cloud direction | Akamai Cloud, only with verified zero-out-of-pocket funding |
+| Infrastructure as code | Terraform and the Linode provider for Akamai Cloud resources |
+
+The initial architecture is a modular monolith. Do not introduce microservices, Kubernetes, Kafka or a separate vector database without measured need.
 
 ## Repository status
 
-This repository begins with the application foundation. Business modules are added incrementally after workflow and data requirements are validated with DaurComm.
+The current foundation provides:
+- A responsive React workspace shell with truthful empty states.
+- A FastAPI service with liveness and database-readiness endpoints.
+- Local PostgreSQL.
+- Dockerfiles for the API and web application.
+- Initial CI for backend lint/tests, frontend typecheck/build and container image builds.
+- Product, architecture, security and roadmap documentation.
 
-The first slice establishes:
-- A React application shell with truthful empty states.
-- A FastAPI service with liveness and readiness endpoints.
-- Local PostgreSQL and Valkey services.
-- Docker-based local orchestration.
-- Initial CI checks and architecture/security documentation.
-
-No DaurComm business records, credentials, client documents or employee information belong in this repository.
+It does not yet provide authentication, business tables, CRUD workflows, migrations, authorisation, background workers, document processing, email/calendar integrations or marketing intelligence. Those are roadmap items, not implemented features.
 
 ## Local development
 
 ### Prerequisites
 
 - Docker and Docker Compose plugin
-- Node.js 20 or newer (for frontend development outside Docker)
-- Python 3.11 or newer (for backend development outside Docker)
+- Node.js 20+ for running the frontend outside Docker
+- Python 3.11+ for running the backend outside Docker
 
-### Start the full local stack
+### Start the local stack
 
-```bash
+~~~bash
 cp .env.example .env
 docker compose up --build
-```
+~~~
 
 Services:
-
 - Web application: http://localhost:8080
 - API documentation: http://localhost:8000/docs
 - Liveness: http://localhost:8000/api/v1/health/live
 - Readiness: http://localhost:8000/api/v1/health/ready
 - PostgreSQL: localhost:5432
-- Valkey: localhost:6379
 
-The local credentials in `.env.example` are for local development only. Replace them before any shared deployment. Never commit a real `.env` file.
+The .env.example credentials are for local development only. Never commit a real .env file or company data.
 
-### Run the frontend development server
+### Run the frontend separately
 
-```bash
+~~~bash
 cd frontend
 npm install
 npm run dev
-```
+~~~
 
-The Vite development server proxies `/api` requests to the local FastAPI service on port 8000.
+Vite proxies /api requests to http://localhost:8000.
 
-### Run the backend tests
+### Run backend checks
 
-```bash
+~~~bash
 cd backend
 python -m venv .venv
-# Activate the virtual environment, then:
 pip install -e ".[dev]"
+ruff check src tests
 pytest
-```
+~~~
 
-The readiness check requires a reachable PostgreSQL database. The liveness check does not.
+The readiness endpoint requires PostgreSQL. The liveness endpoint only checks the API process.
 
-## Configuration
+## Data and security
 
-Copy `.env.example` to `.env`. Configuration is read by the API from environment variables. Do not place real credentials in source files, issue descriptions, screenshots or commits.
+This repository must contain code and synthetic fixtures only. Make the repository private before adding any DaurComm documents, employee information, creator contact details, OAuth credentials or historical campaign data.
 
-## Architecture and delivery
+No business metrics should be invented. Any synthetic demonstration data must be labelled clearly.
 
-- [Architecture overview](docs/architecture/overview.md)
-- [Security and data handling](docs/security/data-handling.md)
-- [Implementation roadmap](docs/development/roadmap.md)
-- [Akamai deployment guardrails](docs/architecture/akamai-deployment.md)
-- [Architecture decision: modular monolith](docs/architecture/decisions/0001-modular-monolith.md)
+## Zero-cost development and Akamai
 
-## License and ownership
+The default environment runs locally with open-source software. No paid AI API is required. Akamai infrastructure is part of the target deployment design, but cloud compute and storage can incur charges. No cloud resources are provisioned automatically. A live Akamai deployment is allowed only if credits or authorised funding cover all costs.
 
-No open-source license has been selected yet. Until one is added, all rights remain with the repository owner. Third-party dependencies retain their own licenses.
+## Ownership and licensing
+
+No open-source licence has been selected. Until one is added, all rights remain with the repository owner. Third-party dependencies retain their own licences.
