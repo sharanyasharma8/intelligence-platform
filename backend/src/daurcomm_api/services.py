@@ -86,6 +86,8 @@ async def verify_project_members(
 ) -> None:
     if not user_ids:
         return
+    if len(user_ids) != len(set(user_ids)):
+        raise HTTPException(status_code=422, detail="Duplicate task assignees are not allowed.")
     members = set(
         (
             await session.scalars(
