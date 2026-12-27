@@ -59,7 +59,14 @@ def main() -> None:
     if len(password) < 12:
         raise SystemExit("Password must contain at least 12 characters.")
 
-    asyncio.run(create_admin(args.email.strip().lower(), args.name.strip(), args.organization, password))
+    asyncio.run(
+        create_admin(
+            args.email.strip().lower(),
+            args.name.strip(),
+            args.organization,
+            password,
+        )
+    )
     print("Administrator created. Sign in through the platform login page.")
 
 
