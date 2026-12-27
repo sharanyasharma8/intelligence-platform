@@ -77,7 +77,10 @@ async def _verify_brand(session, user: User, client_id: UUID, brand_id: UUID | N
         )
     )
     if brand is None:
-        raise HTTPException(status_code=422, detail="The selected brand does not belong to this client.")
+        raise HTTPException(
+            status_code=422,
+            detail="The selected brand does not belong to this client.",
+        )
 
 
 @router.get("", response_model=list[CampaignRead])
@@ -186,7 +189,10 @@ async def update_campaign(
     new_start = changes.get("start_date", campaign.start_date)
     new_end = changes.get("end_date", campaign.end_date)
     if new_start and new_end and new_end < new_start:
-        raise HTTPException(status_code=422, detail="Campaign end date cannot be before its start date.")
+        raise HTTPException(
+            status_code=422,
+            detail="Campaign end date cannot be before its start date.",
+        )
 
     actual_changes = {
         field: value
