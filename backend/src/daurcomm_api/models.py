@@ -29,27 +29,27 @@ class UserRole(str, enum.StrEnum):
     EMPLOYEE = "employee"
 
 
-class ProjectRole(str, enum.Enum):
+class ProjectRole(enum.StrEnum):
     OWNER = "owner"
     EDITOR = "editor"
     MEMBER = "member"
 
 
-class ProjectStatus(str, enum.Enum):
+class ProjectStatus(enum.StrEnum):
     ACTIVE = "active"
     ON_HOLD = "on_hold"
     COMPLETED = "completed"
     ARCHIVED = "archived"
 
 
-class TaskStatus(str, enum.Enum):
+class TaskStatus(enum.StrEnum):
     TODO = "todo"
     IN_PROGRESS = "in_progress"
     BLOCKED = "blocked"
     DONE = "done"
 
 
-class TaskPriority(str, enum.Enum):
+class TaskPriority(enum.StrEnum):
     LOW = "low"
     NORMAL = "normal"
     HIGH = "high"
