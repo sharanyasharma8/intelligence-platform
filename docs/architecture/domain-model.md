@@ -20,7 +20,7 @@ Use one organisation for the first release. Keep client data partitioned by expl
 
 | Concept | Key information |
 |---|---|
-| Client | Organisation-scoped account name, industry, website and creator |
+| Client | Organisation-scoped account name, industry, website and creating employee |
 | Brand | Client-owned identity, category and website; organisation scope inherited and enforced through the client relationship |
 | Contact | Client contact and approved communication channels |
 | Project | General work container, owner, status and dates |
