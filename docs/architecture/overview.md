@@ -2,7 +2,7 @@
 
 This file is a short entry point. The detailed design and product boundaries are maintained in the following documents:
 
-- [Product brief and definition of done](../product/product-brief.md)
+- [Platform architecture and business impact blueprint](../platform-blueprint.md)\n- [Product brief and definition of done](../product/product-brief.md)
 - [Target system architecture](target-architecture.md)
 - [Domain model and data contracts](domain-model.md)
 - [Foundation review](foundation-review.md)
