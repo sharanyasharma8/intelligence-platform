@@ -127,3 +127,7 @@ class TaskRead(APIModel):
     created_by_id: UUID
     created_at: datetime
     updated_at: datetime
+
+
+class MyTaskRead(TaskRead):
+    project_name: str
