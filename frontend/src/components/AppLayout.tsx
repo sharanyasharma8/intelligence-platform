@@ -11,6 +11,7 @@ import {
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import PasswordChangePage from "../pages/PasswordChangePage";
 
 const groups = [
   {
@@ -34,6 +35,8 @@ const groups = [
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
+
+  if (user?.password_change_required) return <PasswordChangePage />;
 
   return (
     <div className="workspace-shell">
