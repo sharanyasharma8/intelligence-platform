@@ -45,6 +45,7 @@ async def create_user(
         full_name=payload.full_name.strip(),
         password_hash=hash_password(payload.temporary_password),
         role=payload.role,
+        password_change_required=True,
     )
     session.add(new_user)
     await session.commit()
