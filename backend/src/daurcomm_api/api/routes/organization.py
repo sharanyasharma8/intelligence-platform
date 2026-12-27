@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
@@ -7,13 +9,15 @@ from daurcomm_api.schemas import UserCreate, UserRead
 from daurcomm_api.security import hash_password
 
 router = APIRouter(prefix="/organization", tags=["organisation"])
+ManagerOrAdmin = Annotated[User, Depends(require_roles(UserRole.ADMIN.value, UserRole.MANAGER.value))]
+AdminOnly = Annotated[User, Depends(require_roles(UserRole.ADMIN.value))]
 
 
 @router.get("/users", response_model=list[UserRead])
 async def list_users(
     session: SessionDep,
     user: CurrentUser,
-    _: User = Depends(require_roles(UserRole.ADMIN.value, UserRole.MANAGER.value)),
+    _: ManagerOrAdmin,
 ) -> list[UserRead]:
     users = await session.scalars(
         select(User)
@@ -28,7 +32,7 @@ async def create_user(
     payload: UserCreate,
     session: SessionDep,
     actor: CurrentUser,
-    _: User = Depends(require_roles(UserRole.ADMIN.value)),
+    _: AdminOnly,
 ) -> UserRead:
     existing = await session.scalar(
         select(User).where(
