@@ -209,7 +209,8 @@ async def test_client_brand_campaign_lifecycle_and_project_visibility(marketing_
     assert activity.json()[0]["event_type"] == "campaign.status_changed"
     assert activity.json()[0]["details"]["status_from"] == "draft"
     assert activity.json()[0]["details"]["status_to"] == "active"
-    assert activity.json()[1]["event_type"] == "campaign.created"
+    assert activity.json()[1]["event_type"] == "project.member_added"
+    assert activity.json()[2]["event_type"] == "campaign.created"
 
 
 @pytest.mark.asyncio
