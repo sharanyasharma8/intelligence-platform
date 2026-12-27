@@ -458,7 +458,9 @@ async def test_activity_records_project_and_assignment_changes(workspace_client)
     assert event_types[0] == "task.assignees_changed"
     assert "project.updated" in event_types
     assignment_event = events[0]
-    assert assignment_event["details"] == {"added_count": 0, "removed_count": 1}
+    assert assignment_event["details"]["added_count"] == 0
+    assert assignment_event["details"]["removed_count"] == 1
+    assert assignment_event["details"]["resource_label"] == "Track event history"
 
     paginated = await client.get(
         f"/api/v1/projects/{project_id}/activity?limit=1",
