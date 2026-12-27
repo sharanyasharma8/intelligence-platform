@@ -362,6 +362,8 @@ For illustration only, use a loaded employee cost of **₹500–₹800 per produ
 
 At a sustained 20 campaigns per month, that illustrative model corresponds to **1,380 hours of annual capacity** and **₹6.9–₹11.04 lakh of annual capacity value**. These are scenario calculations, not audited cost savings, revenue, profit or a guaranteed return on investment.
 
+This is a **gross capacity-value estimate, not net savings or ROI**. It excludes the cost of building and maintaining the platform, employee onboarding and change management, hosting, storage, backup, inference hardware, external integration charges and ongoing support. Those costs, together with actual adoption and measured time reductions, must be included before DaurComm can calculate net financial benefit.
+
 Released capacity becomes a direct cash saving only when it avoids a real expense, such as overtime, temporary staffing, external research or an otherwise necessary hire. Otherwise, the benefit is more delivery capacity, less administrative pressure and more time available for client outcomes. The pilot must measure actual effort before any realised saving is claimed.
 
 ### Additional benefits that should be measured
