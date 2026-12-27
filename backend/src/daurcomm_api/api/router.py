@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from daurcomm_api.api.routes.activity import router as activity_router
 from daurcomm_api.api.routes.auth import router as auth_router
 from daurcomm_api.api.routes.health import router as health_router
 from daurcomm_api.api.routes.my_work import router as my_work_router
@@ -9,6 +10,7 @@ from daurcomm_api.api.routes.tasks import router as tasks_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
+api_router.include_router(activity_router)
 api_router.include_router(auth_router)
 api_router.include_router(organization_router)
 api_router.include_router(projects_router)
