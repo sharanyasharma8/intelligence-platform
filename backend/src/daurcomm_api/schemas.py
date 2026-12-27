@@ -20,6 +20,7 @@ class APIModel(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+    organization_slug: str = Field(default="daurcomm", min_length=2, max_length=80)
 
     @field_validator("email")
     @classmethod
@@ -27,6 +28,14 @@ class LoginRequest(BaseModel):
         value = value.strip().lower()
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
             raise ValueError("Enter a valid email address.")
+        return value
+
+    @field_validator("organization_slug")
+    @classmethod
+    def normalise_organization_slug(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", value):
+            raise ValueError("Enter a valid organisation identifier.")
         return value
 
 
@@ -208,3 +217,7 @@ class TaskRead(APIModel):
 
 class MyTaskRead(TaskRead):
     project_name: str
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
