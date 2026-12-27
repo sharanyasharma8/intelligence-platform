@@ -19,7 +19,7 @@ export default function ProjectDetailPage() {
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDescription, setTaskDescription] = useState("");
   const [taskPriority, setTaskPriority] = useState("normal");
-  const [assigneeId, setAssigneeId] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [memberId, setMemberId] = useState("");
   const [error, setError] = useState("");
 
@@ -64,12 +64,12 @@ export default function ProjectDetailPage() {
   const createTask = useMutation({
     mutationFn: () => apiRequest<Task>(`/api/v1/projects/${projectId}/tasks`, {
       method: "POST",
-      body: { title: taskTitle, description: taskDescription || null, priority: taskPriority, assignee_ids: assigneeId ? [assigneeId] : [] }
+      body: { title: taskTitle, description: taskDescription || null, priority: taskPriority, assignee_ids: assigneeIds }
     }),
     onSuccess: async () => {
       setTaskTitle("");
       setTaskDescription("");
-      setAssigneeId("");
+      setAssigneeIds([]);
       setError("");
       await client.invalidateQueries({ queryKey: ["project-tasks", projectId] });
       await client.invalidateQueries({ queryKey: ["my-work"] });
@@ -103,7 +103,7 @@ export default function ProjectDetailPage() {
               <label>Description<textarea rows={2} value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} placeholder="Add useful context..." /></label>
               <div className="form-row">
                 <label>Priority<select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
-                <label>Assign to<select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}><option value="">Unassigned</option>{(members.data ?? []).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name}</option>)}</select></label>
+                <label>Assign to<select multiple size={Math.min(Math.max((members.data ?? []).length, 2), 5)} value={assigneeIds} onChange={(event) => setAssigneeIds(Array.from(event.target.selectedOptions, (option) => option.value))} aria-label="Assign task to employees">{(members.data ?? []).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name}</option>)}</select><small>Select one or more project members. Leave blank for an unassigned task.</small></label>
                 <button className="primary-button" type="submit" disabled={createTask.isPending}><Plus size={15} /> Add task</button>
               </div>
               {error && <div className="form-error">{error}</div>}
