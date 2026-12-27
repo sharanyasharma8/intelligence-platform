@@ -8,8 +8,8 @@ import { useAuth } from "../auth/AuthContext";
 import { apiRequest } from "../lib/api";
 
 type Project = { id: string; name: string; description: string | null; status: string; owner_id: string };
-type Employee = { id: string; full_name: string; email: string; role: string };
-type Member = { user_id: string; full_name: string; email: string; role: string };
+type Employee = { id: string; full_name: string; email: string; role: string; is_active: boolean };
+type Member = { user_id: string; full_name: string; email: string; role: string; is_active: boolean };
 type Task = { id: string; title: string; description: string | null; status: string; priority: string; due_at: string | null };
 
 export default function ProjectDetailPage() {
@@ -47,7 +47,7 @@ export default function ProjectDetailPage() {
   const currentMembership = (members.data ?? []).find((member) => member.user_id === user?.id);
   const canManage = user?.role === "admin" || currentMembership?.role === "owner" || currentMembership?.role === "editor";
   const knownMemberIds = new Set((members.data ?? []).map((member) => member.user_id));
-  const availableEmployees = (employees.data ?? []).filter((employee) => !knownMemberIds.has(employee.id));
+  const availableEmployees = (employees.data ?? []).filter((employee) => employee.is_active && !knownMemberIds.has(employee.id));
 
   const addMember = useMutation({
     mutationFn: () => apiRequest<Member>(`/api/v1/projects/${projectId}/members`, {
@@ -103,7 +103,7 @@ export default function ProjectDetailPage() {
               <label>Description<textarea rows={2} value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} placeholder="Add useful context..." /></label>
               <div className="form-row">
                 <label>Priority<select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
-                <label>Assign to<select multiple size={Math.min(Math.max((members.data ?? []).length, 2), 5)} value={assigneeIds} onChange={(event) => setAssigneeIds(Array.from(event.target.selectedOptions, (option) => option.value))} aria-label="Assign task to employees">{(members.data ?? []).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name}</option>)}</select><small>Select one or more project members. Leave blank for an unassigned task.</small></label>
+                <label>Assign to<select multiple size={Math.min(Math.max((members.data ?? []).length, 2), 5)} value={assigneeIds} onChange={(event) => setAssigneeIds(Array.from(event.target.selectedOptions, (option) => option.value))} aria-label="Assign task to employees">{(members.data ?? []).filter((member) => member.is_active).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name}</option>)}</select><small>Select one or more project members. Leave blank for an unassigned task.</small></label>
                 <button className="primary-button" type="submit" disabled={createTask.isPending}><Plus size={15} /> Add task</button>
               </div>
               {error && <div className="form-error">{error}</div>}
@@ -139,7 +139,7 @@ export default function ProjectDetailPage() {
               <div className="member-item" key={member.user_id}>
                 <div className="member-avatar">{member.full_name.slice(0, 1).toUpperCase()}</div>
                 <div className="member-copy"><strong>{member.full_name}</strong><span>{member.email}</span></div>
-                <span className="member-role">{member.role}</span>
+                <span className="member-role">{member.role}{member.is_active ? "" : " · Inactive"}</span>
               </div>
             ))}
             {members.data?.length === 0 && <div className="empty-message">No members yet.</div>}
