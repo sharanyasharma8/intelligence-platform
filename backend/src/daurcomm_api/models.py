@@ -200,7 +200,6 @@ class TaskAssignee(Base):
     )
 
 
-
 class ActivityEvent(Base):
     __tablename__ = "activity_events"
     __table_args__ = (
