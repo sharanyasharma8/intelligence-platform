@@ -4,16 +4,16 @@ An internal operations and marketing-intelligence platform for DaurComm.
 
 ## End goal
 
-Deliver a secure, usable pilot that lets a small DaurComm team manage an authorised campaign from brief intake through employee execution, creator recommendations and performance reporting.
+Deliver one secure, usable pilot that lets a small authorised DaurComm team manage a campaign from brief intake through employee execution, historical creator research and performance reporting.
 
 The platform connects:
-- Employee workspaces, projects, tasks, permissions and meeting scheduling.
+- Employee workspaces, projects, tasks, permissions and scheduling.
 - Client, brand and campaign workspaces.
-- Document ingestion, brief completeness checks and controlled communication automation.
-- Five-year historical campaign and creator intelligence.
+- Document intake, structured brief verification and controlled communication.
+- Historical campaign and creator intelligence with source provenance.
 - DaurComm's own content planning and reporting.
 
-The product is one integrated application, not a generic HRMS or a set of disconnected dashboards.
+This is an integrated operations system, not a generic HRMS or a collection of disconnected dashboards.
 
 ## Product and architecture decisions
 
@@ -30,31 +30,35 @@ The product is one integrated application, not a generic HRMS or a set of discon
 
 | Area | Technology |
 |---|---|
-| Web | React, TypeScript, Vite |
+| Web | React, TypeScript, Vite, React Router, TanStack Query |
 | API | Python, FastAPI, Pydantic |
 | Database | PostgreSQL |
-| Semantic retrieval | pgvector when the intelligence milestone requires it |
+| Semantic retrieval | pgvector when required by the intelligence milestone |
 | Background jobs | Valkey + RQ when asynchronous workflows are introduced |
 | Data and ML | Python, Pandas, scikit-learn |
 | Document processing | Open-source parsers and OCR |
 | Local AI | Pluggable open-weight models; no paid AI API dependency |
 | Local environment | Docker Compose |
-| Cloud direction | Akamai Cloud, only with verified zero-out-of-pocket funding |
-| Infrastructure as code | Terraform and the Linode provider for Akamai Cloud resources |
+| Cloud direction | Akamai Cloud only with verified zero-out-of-pocket funding |
 
-The initial architecture is a modular monolith. Do not introduce microservices, Kubernetes, Kafka or a separate vector database without measured need.
+The architecture is a modular monolith. Do not introduce microservices, Kubernetes, Kafka or a separate vector database without measured need.
 
-## Repository status
+## Current implementation
 
-The current foundation provides:
-- A responsive React workspace shell with truthful empty states.
-- A FastAPI service with liveness and database-readiness endpoints.
-- Local PostgreSQL.
-- Dockerfiles for the API and web application.
-- Initial CI for backend lint/tests, frontend typecheck/build and container image builds.
-- Product, architecture, security and roadmap documentation.
+The `foundation/application-shell` branch contains the application shell, FastAPI health endpoints, local PostgreSQL, Docker Compose, CI and product/architecture documentation.
 
-It does not yet provide authentication, business tables, CRUD workflows, migrations, authorisation, background workers, document processing, email/calendar integrations or marketing intelligence. Those are roadmap items, not implemented features.
+The `feature/identity-project-workspace` branch builds the first operational milestone on top of that foundation:
+- Organisation and employee identity models.
+- Password hashing, short-lived JWT authentication and first-administrator bootstrap.
+- Organisation-scoped sign-in and first-login password-change enforcement.
+- Employee account creation, deactivation and reactivation.
+- Project, membership, task and multi-assignee persistence.
+- Backend permission checks for project and task operations.
+- Employee, project and team workspace screens.
+
+These features are under active validation in draft PRs and are not merged into `main` yet. The milestone is not complete until backend, frontend and Docker integration checks pass and the complete role/permission flows are covered.
+
+Not implemented yet: client/brand/campaign records, document intelligence, email/calendar integrations, background workers, historical creator intelligence and reporting. These remain explicit roadmap milestones.
 
 ## Local development
 
@@ -66,10 +70,10 @@ It does not yet provide authentication, business tables, CRUD workflows, migrati
 
 ### Start the local stack
 
-~~~bash
+```bash
 cp .env.example .env
-docker compose up --build
-~~~
+docker compose up --build -d
+```
 
 Services:
 - Web application: http://localhost:8080
@@ -78,39 +82,49 @@ Services:
 - Readiness: http://localhost:8000/api/v1/health/ready
 - PostgreSQL: localhost:5432
 
-The .env.example credentials are for local development only. Never commit a real .env file or company data.
+The Compose migration service applies Alembic migrations before the API starts.
+
+### Create the first administrator
+
+With the database and stack running:
+
+```bash
+docker compose run --rm api python -m daurcomm_api.cli create-admin --email admin@daurcomm.com --name "DaurComm Admin"
+```
+
+The password is prompted without echoing it. Do not pass passwords as command-line arguments or commit them. The default organisation identifier for sign-in is `daurcomm`.
 
 ### Run the frontend separately
 
-~~~bash
+```bash
 cd frontend
 npm install
 npm run dev
-~~~
+```
 
-Vite proxies /api requests to http://localhost:8000.
+Vite proxies `/api` requests to `http://localhost:8000`.
 
 ### Run backend checks
 
-~~~bash
+```bash
 cd backend
 python -m venv .venv
 pip install -e ".[dev]"
-ruff check src tests
+ruff check src tests migrations
 pytest
-~~~
+```
 
 The readiness endpoint requires PostgreSQL. The liveness endpoint only checks the API process.
 
 ## Data and security
 
-This repository must contain code and synthetic fixtures only. Make the repository private before adding any DaurComm documents, employee information, creator contact details, OAuth credentials or historical campaign data.
+This repository must contain code and synthetic fixtures only. Make it private before adding any DaurComm documents, employee information, creator contact details, OAuth credentials or historical campaign data.
 
-No business metrics should be invented. Any synthetic demonstration data must be labelled clearly.
+No business metrics should be invented. Synthetic demonstration data must be labelled clearly. The current browser prototype uses tab-scoped access-token storage; replace it with an HttpOnly, CSRF-protected session before production deployment. Login rate limiting and security review are also required before production.
 
 ## Zero-cost development and Akamai
 
-The default environment runs locally with open-source software. No paid AI API is required. Akamai infrastructure is part of the target deployment design, but cloud compute and storage can incur charges. No cloud resources are provisioned automatically. A live Akamai deployment is allowed only if credits or authorised funding cover all costs.
+The default environment runs locally with open-source software. No paid AI API is required. Akamai infrastructure is part of the target deployment design, but cloud compute and storage can incur charges. No cloud resources are provisioned automatically. Live deployment requires verified credits or separately authorised funding that covers all costs.
 
 ## Ownership and licensing
 
