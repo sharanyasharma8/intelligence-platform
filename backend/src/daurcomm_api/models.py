@@ -7,9 +7,12 @@ from datetime import datetime
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -99,6 +102,7 @@ class Project(Base):
     __table_args__ = (
         Index("ix_projects_organization_status", "organization_id", "status"),
         Index("ix_projects_owner", "owner_id"),
+        UniqueConstraint("id", "organization_id", name="uq_projects_id_org"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -224,4 +228,126 @@ class ActivityEvent(Base):
     details: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class CampaignType(enum.StrEnum):
+    INFLUENCER = "influencer"
+    UGC = "ugc"
+    PR = "pr"
+    SOCIAL_MEDIA = "social_media"
+    LEAD_GENERATION = "lead_generation"
+    DIGITAL_PROJECT = "digital_project"
+    OTHER = "other"
+
+
+class CampaignStatus(enum.StrEnum):
+    DRAFT = "draft"
+    BRIEF_PENDING = "brief_pending"
+    READY = "ready"
+    ACTIVE = "active"
+    ON_HOLD = "on_hold"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class Client(Base):
+    __tablename__ = "clients"
+    __table_args__ = (
+        UniqueConstraint("id", "organization_id", name="uq_clients_id_org"),
+        UniqueConstraint("organization_id", "name", name="uq_clients_org_name"),
+        Index("ix_clients_organization_name", "organization_id", "name"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    industry: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Brand(Base):
+    __tablename__ = "brands"
+    __table_args__ = (
+        UniqueConstraint("id", "client_id", name="uq_brands_id_client"),
+        UniqueConstraint("client_id", "name", name="uq_brands_client_name"),
+        ForeignKeyConstraint(
+            ["client_id", "organization_id"],
+            ["clients.id", "clients.organization_id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_brands_client_name", "client_id", "name"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Campaign(Base):
+    __tablename__ = "campaigns"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["client_id", "organization_id"],
+            ["clients.id", "clients.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["brand_id", "client_id"],
+            ["brands.id", "brands.client_id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["project_id", "organization_id"],
+            ["projects.id", "projects.organization_id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "start_date IS NULL OR end_date IS NULL OR end_date >= start_date",
+            name="ck_campaigns_date_range",
+        ),
+        Index("ix_campaigns_org_status", "organization_id", "status"),
+        Index("ix_campaigns_project", "project_id"),
+        Index("ix_campaigns_client", "client_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    brand_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    campaign_type: Mapped[CampaignType] = mapped_column(
+        Enum(CampaignType, native_enum=False, length=32), nullable=False
+    )
+    status: Mapped[CampaignStatus] = mapped_column(
+        Enum(CampaignStatus, native_enum=False, length=24),
+        default=CampaignStatus.DRAFT,
+        nullable=False,
+    )
+    objective: Mapped[str | None] = mapped_column(Text, nullable=True)
+    start_date: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
