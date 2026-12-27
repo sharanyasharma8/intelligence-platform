@@ -141,6 +141,7 @@ class ProjectMemberRead(BaseModel):
     role: ProjectRole
     email: str
     full_name: str
+    is_active: bool
 
 
 class TaskCreate(BaseModel):
