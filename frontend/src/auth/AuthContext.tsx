@@ -11,6 +11,7 @@ export type AuthUser = {
   full_name: string;
   role: UserRole;
   is_active: boolean;
+  password_change_required: boolean;
   created_at: string;
 };
 
@@ -19,6 +20,7 @@ type AuthContextValue = {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => void;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -30,6 +32,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     sessionStorage.removeItem("daurcomm_access_token");
     setUser(null);
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const currentUser = await apiRequest<AuthUser>("/api/v1/auth/me");
+    setUser(currentUser);
   }, []);
 
   useEffect(() => {
@@ -65,13 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { email, password }
     });
     sessionStorage.setItem("daurcomm_access_token", result.access_token);
-    const currentUser = await apiRequest<AuthUser>("/api/v1/auth/me");
-    setUser(currentUser);
-  }, []);
+    await refreshUser();
+  }, [refreshUser]);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signOut }),
-    [user, loading, signIn, signOut]
+    () => ({ user, loading, signIn, signOut, refreshUser }),
+    [user, loading, signIn, signOut, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
