@@ -129,7 +129,7 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - Campaign records with engagement type, objective, lifecycle status and date range.
 - Required campaign-to-client and campaign-to-project links, with an optional brand that must belong to the selected client.
 - Database constraints that keep campaign, client, brand and project relationships within the same organisation.
-- Campaign and client reads scoped to the user's project access, with organisation administrators retaining administrative visibility.
+- Non-admin campaign reads require membership in the linked project. Employee client/brand reads are limited to accounts linked to campaigns in accessible projects; managers and administrators can view and manage client/brand accounts organisation-wide.
 - Frontend client/brand management, campaign listing and campaign detail/status screens connected to the API.
 
 These features are under active development in open draft PRs and are not merged into `main`. The client/campaign slice does not yet complete Phase 2: contact management, deliverables and approvals, budgets and costs, and campaign measurement contracts remain outstanding. CI must pass on the latest head and the full permission and migration checks must be reviewed before this milestone is considered complete.
