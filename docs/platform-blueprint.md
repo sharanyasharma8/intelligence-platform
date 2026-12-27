@@ -436,6 +436,8 @@ A milestone is complete only when its working workflow, tests, permissions and o
 - Per-user token versioning so account deactivation and reactivation invalidate earlier access tokens.
 - Project, project membership, task and multiple-assignee data models and APIs.
 - API-side permission checks for the current employee/project/task workflows.
+- Transactional project activity history for project creation/updates, member additions, task creation/updates, status transitions and assignment changes.
+- A paginated activity API scoped to project access, with actor and affected-resource labels, plus a project-detail timeline in the frontend.
 - Employee dashboard, My Work, project and team workspace screens.
 - CI coverage for backend lint/tests, frontend typecheck/build and Docker Compose startup/readiness integration.
 
@@ -450,6 +452,7 @@ The identity and employee workspace is the first operational vertical slice. It 
 - Mail and calendar provider integrations, background workers and durable automation.
 - Searchable historical intelligence, creator ranking and model evaluation.
 - DaurComm's own social content calendar, current trend sources and supported publishing.
+- Organisation-wide and account-administration audit coverage beyond the current project activity feed.
 - Production session hardening, complete security review, frontend end-to-end coverage, backup/restore validation and live deployment.
 
 As of **28 December 2026**, the foundation and employee-workspace work is in two open draft pull requests. PR #1 establishes the application foundation; PR #2 is stacked on PR #1 and implements identity and employee project operations. Neither is merged into `main`. The current employee-workspace head passed its backend, frontend and Docker Compose CI jobs on commit `02673404bae040c279d683641d0454811233f66e` ([CI run](https://github.com/sharanyasharma8/intelligence-platform/actions/runs/52159251814)). This is development validation, not production acceptance or a live deployment.
