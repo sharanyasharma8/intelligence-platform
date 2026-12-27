@@ -25,6 +25,7 @@ export default function MyWorkPage() {
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["my-work"] });
       await client.invalidateQueries({ queryKey: ["projects"] });
+      await client.invalidateQueries({ queryKey: ["project-activity"] });
     }
   });
 
