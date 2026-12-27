@@ -1,6 +1,6 @@
 # Domain model and data contract direction
 
-This document describes the concepts that need to exist in the domain model. It is not yet a final SQL schema. Confirm relationships and field definitions with DaurComm before writing migrations.
+This document separates the initial persisted schema from the wider target domain. The first client, brand and campaign tables are now implemented in the active development branch. Contacts, deliverables, finance, ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated.
 
 ## Organisation and access
 
@@ -20,8 +20,8 @@ Use one organisation for the first release. Keep client data partitioned by expl
 
 | Concept | Key information |
 |---|---|
-| Client | Legal/business identity and account owner |
-| Brand | Client-owned brand identity, category and guidelines |
+| Client | Organisation-scoped account name, industry, website and creator |
+| Brand | Client-owned identity, category and website; organisation scope inherited and enforced through the client relationship |
 | Contact | Client contact and approved communication channels |
 | Project | General work container, owner, status and dates |
 | Project membership | Project access and responsibilities |
@@ -35,7 +35,8 @@ A task can optionally reference a campaign or deliverable. Task assignment is ma
 
 | Concept | Key information |
 |---|---|
-| Campaign | Brand, objective, brief, dates, budget, status |
+| Campaign (implemented baseline) | Organisation, required client, optional brand owned by that client, required project workspace, creator, engagement type, objective, date range and lifecycle status |
+| Campaign (target extension) | Brief, budget, cost records, metric contracts, approvals and performance provenance |
 | Campaign requirement | Required field, value, source, status and validation |
 | Creator | Stable identity and known profile information |
 | Creator platform account | Platform, handle, canonical URL and verification date |
@@ -113,3 +114,4 @@ Recommendations must be reproducible enough to explain why a candidate appeared 
 8. External operations use idempotency and audit records.
 9. Deleted or corrected source data leaves an audit trail according to the agreed retention policy.
 10. Predictions and model-generated suggestions are clearly distinguished from observed facts.
+11. Each campaign must belong to one client and one project in the same organisation. An optional brand must belong to that campaign's client. Campaign access is inherited from the linked project, with organisation administrators retaining administrative visibility.
