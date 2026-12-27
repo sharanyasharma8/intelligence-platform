@@ -1,4 +1,5 @@
 import re
+from typing import Any
 from datetime import datetime
 from uuid import UUID
 
@@ -222,3 +223,16 @@ class MyTaskRead(TaskRead):
 
 class UserStatusUpdate(BaseModel):
     is_active: bool
+
+
+
+class ActivityRead(BaseModel):
+    id: UUID
+    event_type: str
+    target_type: str
+    target_id: UUID | None
+    summary: str
+    details: dict[str, Any]
+    actor_id: UUID | None
+    actor_name: str | None
+    created_at: datetime
