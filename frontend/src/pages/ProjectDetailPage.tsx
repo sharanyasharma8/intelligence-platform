@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus, Users } from "lucide-react";
+import { ArrowLeft, Clock3, Plus, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
@@ -11,6 +11,19 @@ type Project = { id: string; name: string; description: string | null; status: s
 type Employee = { id: string; full_name: string; email: string; role: string; is_active: boolean };
 type Member = { user_id: string; full_name: string; email: string; role: string; is_active: boolean };
 type Task = { id: string; title: string; description: string | null; status: string; priority: string; due_at: string | null };
+type Activity = {
+  id: string;
+  event_type: string;
+  summary: string;
+  actor_name: string | null;
+  created_at: string;
+};
+
+function formatActivityTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
 
 export default function ProjectDetailPage() {
   const { projectId = "" } = useParams();
@@ -38,6 +51,11 @@ export default function ProjectDetailPage() {
     queryFn: () => apiRequest<Task[]>(`/api/v1/projects/${projectId}/tasks`),
     enabled: Boolean(projectId)
   });
+  const activity = useQuery({
+    queryKey: ["project-activity", projectId],
+    queryFn: () => apiRequest<Activity[]>(`/api/v1/projects/${projectId}/activity?limit=30`),
+    enabled: Boolean(projectId)
+  });
   const employees = useQuery({
     queryKey: ["employees"],
     queryFn: () => apiRequest<Employee[]>("/api/v1/organization/users"),
@@ -57,6 +75,7 @@ export default function ProjectDetailPage() {
       setMemberId("");
       setError("");
       await client.invalidateQueries({ queryKey: ["project-members", projectId] });
+      await client.invalidateQueries({ queryKey: ["project-activity", projectId] });
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : "Could not add this employee.")
   });
@@ -72,6 +91,7 @@ export default function ProjectDetailPage() {
       setAssigneeIds([]);
       setError("");
       await client.invalidateQueries({ queryKey: ["project-tasks", projectId] });
+      await client.invalidateQueries({ queryKey: ["project-activity", projectId] });
       await client.invalidateQueries({ queryKey: ["my-work"] });
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : "Could not create this task.")
@@ -146,6 +166,29 @@ export default function ProjectDetailPage() {
           </div>
         </aside>
       </div>
+
+      <section className="content-panel activity-panel">
+        <div className="panel-heading">
+          <div><h2><Clock3 size={17} /> Recent activity</h2><p>Project and task changes visible to this workspace.</p></div>
+        </div>
+        {activity.isLoading ? <div className="empty-message">Loading activity...</div> :
+          activity.isError ? <div className="empty-message error-text">Project activity could not be loaded.</div> :
+          activity.data?.length === 0 ? (
+            <div className="empty-message"><strong>No activity yet.</strong><span>Project updates, member changes and task progress will appear here.</span></div>
+          ) : (
+            <div className="activity-feed">
+              {activity.data?.map((event) => (
+                <article className="activity-item" key={event.id}>
+                  <span className="activity-marker" aria-hidden="true" />
+                  <div className="activity-copy">
+                    <div><strong>{event.actor_name ?? "System"}</strong><span>{event.summary}</span></div>
+                    <time dateTime={event.created_at}>{formatActivityTime(event.created_at)}</time>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+      </section>
     </>
   );
 }
