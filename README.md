@@ -118,21 +118,23 @@ Employee numbers, client counts, campaign volumes, activity durations and hourly
 
 ## Current implementation
 
-The `foundation/application-shell` branch contains the application shell, FastAPI health endpoints, local PostgreSQL, Docker Compose, CI and product/architecture documentation.
+The `foundation/application-shell` branch contains the responsive application shell, FastAPI health endpoints, local PostgreSQL, Docker Compose, CI and the initial product/architecture documentation.
 
-The `feature/identity-project-workspace` branch builds the first operational milestone on top of that foundation:
-- Organisation and employee identity models.
-- Password hashing, short-lived JWT authentication and first-administrator bootstrap.
-- Organisation-scoped sign-in and first-login password-change enforcement.
-- Employee account creation, deactivation and reactivation.
-- Project, membership, task and multi-assignee persistence.
-- Permission-scoped project activity timeline for project changes, member additions, task changes, status transitions and assignment updates.
-- Backend permission checks for project and task operations.
-- Employee, project and team workspace screens.
+The `feature/identity-project-workspace` branch builds the operational foundation and the first client-to-campaign workflow:
+- Organisation and employee identity, Argon2 password hashing, short-lived JWT authentication and first-administrator bootstrap.
+- Organisation-scoped sign-in, first-login password-change enforcement and administrator-managed employee account lifecycle.
+- Project workspaces, membership, tasks, multiple assignees and backend-enforced project/task permissions.
+- Project activity history for project changes, membership, tasks, assignments and campaign lifecycle events.
+- Client accounts and client-owned brands, with duplicate-name checks scoped to the organisation or client.
+- Campaign records with engagement type, objective, lifecycle status and date range.
+- Required campaign-to-client and campaign-to-project links, with an optional brand that must belong to the selected client.
+- Database constraints that keep campaign, client, brand and project relationships within the same organisation.
+- Campaign and client reads scoped to the user's project access, with organisation administrators retaining administrative visibility.
+- Frontend client/brand management, campaign listing and campaign detail/status screens connected to the API.
 
-These features are under active validation in draft PRs and are not merged into `main` yet. The milestone is not complete until backend, frontend and Docker integration checks pass and the complete role/permission flows are covered.
+These features are under active development in open draft PRs and are not merged into `main`. The client/campaign slice does not yet complete Phase 2: contact management, deliverables and approvals, budgets and costs, and campaign measurement contracts remain outstanding. CI must pass on the latest head and the full permission and migration checks must be reviewed before this milestone is considered complete.
 
-Not implemented yet: client/brand/campaign records, document intelligence, email/calendar integrations, background workers, historical creator intelligence and reporting. These remain explicit roadmap milestones.
+Not implemented yet: brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
 
 ## Local development
 
