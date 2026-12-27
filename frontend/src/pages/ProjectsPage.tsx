@@ -1,11 +1,11 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, FolderKanban, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
-import { apiRequest } from "../lib/api";
-import { ApiError } from "../lib/api";
+import { ApiError, apiRequest } from "../lib/api";
 
 type Project = {
   id: string;
