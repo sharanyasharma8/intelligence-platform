@@ -1,0 +1,175 @@
+import uuid
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from daurcomm_api.db import get_session
+from daurcomm_api.main import create_app
+from daurcomm_api.models import Base, Organization, ProjectRole, User, UserRole
+from daurcomm_api.security import hash_password
+
+
+@pytest.fixture
+async def workspace_client():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    organization_id = uuid.uuid4()
+    admin_id = uuid.uuid4()
+    manager_id = uuid.uuid4()
+    employee_id = uuid.uuid4()
+    outsider_id = uuid.uuid4()
+
+    async with factory() as session:
+        session.add(Organization(id=organization_id, name="DaurComm", slug="daurcomm-test"))
+        session.add_all(
+            [
+                User(
+                    id=admin_id,
+                    organization_id=organization_id,
+                    email="admin@daurcomm.test",
+                    full_name="Platform Admin",
+                    password_hash=hash_password("Admin-password-123"),
+                    role=UserRole.ADMIN,
+                ),
+                User(
+                    id=manager_id,
+                    organization_id=organization_id,
+                    email="manager@daurcomm.test",
+                    full_name="Project Manager",
+                    password_hash=hash_password("Manager-password-123"),
+                    role=UserRole.MANAGER,
+                ),
+                User(
+                    id=employee_id,
+                    organization_id=organization_id,
+                    email="employee@daurcomm.test",
+                    full_name="Project Employee",
+                    password_hash=hash_password("Employee-password-123"),
+                    role=UserRole.EMPLOYEE,
+                ),
+                User(
+                    id=outsider_id,
+                    organization_id=organization_id,
+                    email="outsider@daurcomm.test",
+                    full_name="Unauthorised Employee",
+                    password_hash=hash_password("Outsider-password-123"),
+                    role=UserRole.EMPLOYEE,
+                ),
+            ]
+        )
+        await session.commit()
+
+    async def override_session():
+        async with factory() as session:
+            yield session
+
+    application = create_app()
+    application.dependency_overrides[get_session] = override_session
+    transport = ASGITransport(app=application)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield {
+            "client": client,
+            "ids": {
+                "admin": admin_id,
+                "manager": manager_id,
+                "employee": employee_id,
+                "outsider": outsider_id,
+            },
+        }
+
+    application.dependency_overrides.clear()
+    await engine.dispose()
+
+
+async def login(client: AsyncClient, email: str, password: str) -> str:
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+@pytest.mark.asyncio
+async def test_project_membership_and_task_permissions(workspace_client):
+    client = workspace_client["client"]
+    ids = workspace_client["ids"]
+    manager_token = await login(client, "manager@daurcomm.test", "Manager-password-123")
+    employee_token = await login(client, "employee@daurcomm.test", "Employee-password-123")
+    outsider_token = await login(client, "outsider@daurcomm.test", "Outsider-password-123")
+
+    manager_headers = {"Authorization": f"Bearer {manager_token}"}
+    employee_headers = {"Authorization": f"Bearer {employee_token}"}
+    outsider_headers = {"Authorization": f"Bearer {outsider_token}"}
+
+    created = await client.post(
+        "/api/v1/projects",
+        headers=manager_headers,
+        json={"name": "Chaayos creator campaign", "description": "Internal delivery workspace"},
+    )
+    assert created.status_code == 201
+    project_id = created.json()["id"]
+
+    outsider_list = await client.get("/api/v1/projects", headers=outsider_headers)
+    assert outsider_list.status_code == 200
+    assert outsider_list.json() == []
+
+    denied_project = await client.get(f"/api/v1/projects/{project_id}", headers=outsider_headers)
+    assert denied_project.status_code == 404
+
+    added = await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=manager_headers,
+        json={"user_id": str(ids["employee"]), "role": ProjectRole.MEMBER.value},
+    )
+    assert added.status_code == 201
+
+    task = await client.post(
+        f"/api/v1/projects/{project_id}/tasks",
+        headers=manager_headers,
+        json={
+            "title": "Prepare creator shortlist",
+            "priority": "high",
+            "assignee_ids": [str(ids["employee"])],
+        },
+    )
+    assert task.status_code == 201
+    task_id = task.json()["id"]
+
+    status_update = await client.patch(
+        f"/api/v1/tasks/{task_id}",
+        headers=employee_headers,
+        json={"status": "in_progress"},
+    )
+    assert status_update.status_code == 200
+    assert status_update.json()["status"] == "in_progress"
+
+    forbidden_edit = await client.patch(
+        f"/api/v1/tasks/{task_id}",
+        headers=employee_headers,
+        json={"title": "Change task scope"},
+    )
+    assert forbidden_edit.status_code == 403
+
+    outsider_task = await client.get(
+        f"/api/v1/projects/{project_id}/tasks",
+        headers=outsider_headers,
+    )
+    assert outsider_task.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_employee_cannot_create_projects_or_manage_directory(workspace_client):
+    client = workspace_client["client"]
+    token = await login(client, "employee@daurcomm.test", "Employee-password-123")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    project = await client.post("/api/v1/projects", headers=headers, json={"name": "Restricted"})
+    assert project.status_code == 403
+
+    users = await client.get("/api/v1/organization/users", headers=headers)
+    assert users.status_code == 403
+
+    missing_token = await client.get("/api/v1/auth/me")
+    assert missing_token.status_code == 401
