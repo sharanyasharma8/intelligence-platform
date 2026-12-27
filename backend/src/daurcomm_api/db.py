@@ -1,7 +1,8 @@
+from collections.abc import AsyncIterator
 from functools import lru_cache
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from daurcomm_api.config import get_settings
 
@@ -14,6 +15,16 @@ def get_engine() -> AsyncEngine:
         pool_size=5,
         max_overflow=5,
     )
+
+
+@lru_cache
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(get_engine(), expire_on_commit=False)
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    async with get_session_factory()() as session:
+        yield session
 
 
 async def check_database_connection() -> None:
