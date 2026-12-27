@@ -37,7 +37,7 @@ async def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
 
     settings = get_settings()
     return TokenResponse(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(user.id, user.token_version),
         expires_in=int(timedelta(minutes=settings.access_token_minutes).total_seconds()),
     )
 
