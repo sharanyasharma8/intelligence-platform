@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Circle, Clock3 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 
 type Task = {
