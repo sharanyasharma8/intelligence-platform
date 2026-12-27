@@ -293,7 +293,7 @@ class CampaignCreate(BaseModel):
     campaign_type: CampaignType
     objective: str | None = Field(default=None, max_length=5000)
     start_date: date | None = None
-    end_date: datetime.date | None = None
+    end_date: date | None = None
 
     @field_validator("name")
     @classmethod
@@ -316,8 +316,8 @@ class CampaignUpdate(BaseModel):
     campaign_type: CampaignType | None = None
     status: CampaignStatus | None = None
     objective: str | None = Field(default=None, max_length=5000)
-    start_date: datetime.date | None = None
-    end_date: datetime.date | None = None
+    start_date: date | None = None
+    end_date: date | None = None
 
     @model_validator(mode="after")
     def validate_patch(self) -> "CampaignUpdate":
@@ -348,8 +348,8 @@ class CampaignRead(BaseModel):
     campaign_type: CampaignType
     status: CampaignStatus
     objective: str | None
-    start_date: datetime.date | None
-    end_date: datetime.date | None
+    start_date: date | None
+    end_date: date | None
     created_by_id: UUID
     created_at: datetime
     updated_at: datetime
