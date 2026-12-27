@@ -32,7 +32,7 @@ export default function TeamPage() {
       setError("");
       await client.invalidateQueries({ queryKey: ["employees"] });
     },
-    onError: (cause) => setError(cause instanceof Error ? cause.message : "Employee status could not be be changed.")
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Employee status could not be changed.")
   });
 
   const createEmployee = useMutation({
@@ -76,7 +76,6 @@ export default function TeamPage() {
               <label>Organisation role<select value={role} onChange={(event) => setRole(event.target.value as Employee["role"])}><option value="employee">Employee</option><option value="manager">Manager</option><option value="admin">Administrator</option></select></label>
               <label>Temporary password<input required type="password" minLength={12} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} /></label>
             </div>
-            {error && <div className="form-error">{error}</div>}
             <div className="form-actions"><button className="primary-button" type="submit" disabled={createEmployee.isPending}><Plus size={15} /> {createEmployee.isPending ? "Adding..." : "Add employee"}</button></div>
           </form>
         </section>
