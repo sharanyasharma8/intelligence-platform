@@ -27,6 +27,7 @@ async def _member_read(session: AsyncSession, membership: ProjectMember) -> Proj
         role=membership.role,
         email=member.email,
         full_name=member.full_name,
+        is_active=member.is_active,
     )
 
 
