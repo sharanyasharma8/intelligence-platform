@@ -461,7 +461,7 @@ The client/campaign slice is a first Phase 2 baseline, not the completed campaig
 - Organisation-wide and account-administration audit coverage beyond the current project activity feed.
 - Production session hardening, complete security review, frontend end-to-end coverage, backup/restore validation and live deployment.
 
-As of **28 December 2026**, the foundation and employee-workspace work is in two open draft pull requests. PR #1 establishes the application foundation; PR #2 is stacked on PR #1 and implements identity and employee project operations. Neither is merged into `main`. The current employee-workspace head passed its backend, frontend and Docker Compose CI jobs on commit `02673404bae040c279d683641d0454811233f66e` ([CI run](https://github.com/sharanyasharma8/intelligence-platform/actions/runs/52159251814)). This is development validation, not production acceptance or a live deployment.
+As of **28 December 2026**, the foundation and application work are in two open draft pull requests. PR #1 establishes the application foundation. PR #2 is stacked on PR #1 and now contains employee/project operations plus the first client, brand and campaign vertical slice. Neither is merged into `main`. Check the [PR #2 Actions runs](https://github.com/sharanyasharma8/intelligence-platform/actions) for validation of the latest branch head; earlier successful employee-workspace-only runs do not validate later campaign changes. CI is development validation, not production acceptance or a live deployment.
 
 ## 16. Discovery decisions still required
 
