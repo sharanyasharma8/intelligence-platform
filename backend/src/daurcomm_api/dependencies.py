@@ -4,18 +4,19 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from daurcomm_api.db import get_session
 from daurcomm_api.models import User
 from daurcomm_api.security import decode_access_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
-SessionDep = Annotated[object, Depends(get_session)]
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    session=Depends(get_session),
+    session: SessionDep,
 ) -> User:
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
