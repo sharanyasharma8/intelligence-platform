@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Plus, Users } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -43,7 +44,8 @@ export default function ProjectDetailPage() {
     enabled: user?.role === "admin" || user?.role === "manager"
   });
 
-  const canManage = user?.role === "admin" || project.data?.owner_id === user?.id;
+  const currentMembership = (members.data ?? []).find((member) => member.user_id === user?.id);
+  const canManage = user?.role === "admin" || currentMembership?.role === "owner" || currentMembership?.role === "editor";
   const knownMemberIds = new Set((members.data ?? []).map((member) => member.user_id));
   const availableEmployees = (employees.data ?? []).filter((employee) => !knownMemberIds.has(employee.id));
 
