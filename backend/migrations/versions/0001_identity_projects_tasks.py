@@ -9,7 +9,6 @@ from typing import Sequence
 
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy.dialects import postgresql
 
 revision: str = "0001_identity_projects_tasks"
 down_revision: str | None = None
