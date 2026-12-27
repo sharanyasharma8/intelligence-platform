@@ -1,5 +1,7 @@
 import {
   Activity,
+  Building2,
+  Megaphone,
   CalendarDays,
   CheckSquare,
   FolderKanban,
@@ -19,7 +21,9 @@ const groups = [
     links: [
       { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
       { to: "/my-work", label: "My work", icon: CheckSquare },
-      { to: "/projects", label: "Projects", icon: FolderKanban }
+      { to: "/projects", label: "Projects", icon: FolderKanban },
+      { to: "/clients", label: "Clients and brands", icon: Building2 },
+      { to: "/campaigns", label: "Campaigns", icon: Megaphone }
     ]
   },
   {
