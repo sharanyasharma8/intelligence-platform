@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from daurcomm_api.audit import record_activity
 from daurcomm_api.dependencies import CurrentUser, SessionDep
 from daurcomm_api.models import Project, ProjectMember, ProjectRole, User, UserRole
 from daurcomm_api.schemas import (
@@ -58,6 +59,16 @@ async def create_project(
     session.add(project)
     await session.flush()
     session.add(ProjectMember(project_id=project.id, user_id=user.id, role=ProjectRole.OWNER))
+    record_activity(
+        session,
+        organization_id=user.organization_id,
+        project_id=project.id,
+        actor_id=user.id,
+        event_type="project.created",
+        target_type="project",
+        target_id=project.id,
+        summary="Created the project",
+    )
     await session.commit()
     await session.refresh(project)
     return ProjectRead.model_validate(project)
@@ -83,8 +94,36 @@ async def update_project(
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=422, detail="Provide at least one field to update.")
+
+    actual_changes = {}
     for field, value in changes.items():
-        setattr(project, field, value.strip() if field == "name" and value else value)
+        if field == "name" and value:
+            value = value.strip()
+        if getattr(project, field) != value:
+            actual_changes[field] = value
+
+    if not actual_changes:
+        return ProjectRead.model_validate(project)
+
+    previous_status = project.status
+    for field, value in actual_changes.items():
+        setattr(project, field, value)
+
+    details = {"changed_fields": sorted(actual_changes)}
+    if "status" in actual_changes:
+        details["status_from"] = previous_status.value
+        details["status_to"] = project.status.value
+    record_activity(
+        session,
+        organization_id=user.organization_id,
+        project_id=project.id,
+        actor_id=user.id,
+        event_type="project.updated",
+        target_type="project",
+        target_id=project.id,
+        summary="Updated project details",
+        details=details,
+    )
     await session.commit()
     await session.refresh(project)
     return ProjectRead.model_validate(project)
@@ -136,6 +175,17 @@ async def add_project_member(
         role=payload.role,
     )
     session.add(membership)
+    record_activity(
+        session,
+        organization_id=user.organization_id,
+        project_id=project_id,
+        actor_id=user.id,
+        event_type="project.member_added",
+        target_type="user",
+        target_id=membership.user_id,
+        summary="Added a project member",
+        details={"member_role": membership.role.value},
+    )
     await session.commit()
     await session.refresh(membership)
     return await _member_read(session, membership)
