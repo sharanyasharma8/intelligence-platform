@@ -6,8 +6,13 @@ from sqlalchemy import select
 from daurcomm_api.config import get_settings
 from daurcomm_api.dependencies import CurrentUser, SessionDep
 from daurcomm_api.models import User
-from daurcomm_api.schemas import LoginRequest, TokenResponse, UserRead
-from daurcomm_api.security import create_access_token, verify_password
+from daurcomm_api.schemas import (
+    ChangePasswordRequest,
+    LoginRequest,
+    TokenResponse,
+    UserRead,
+)
+from daurcomm_api.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -33,4 +38,22 @@ async def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
 
 @router.get("/me", response_model=UserRead)
 async def get_me(user: CurrentUser) -> UserRead:
+    return UserRead.model_validate(user)
+
+
+@router.post("/change-password", response_model=UserRead)
+async def change_password(
+    payload: ChangePasswordRequest,
+    session: SessionDep,
+    user: CurrentUser,
+) -> UserRead:
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="The current password is incorrect.")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=422, detail="Choose a password you have not used before.")
+
+    user.password_hash = hash_password(payload.new_password)
+    user.password_change_required = False
+    await session.commit()
+    await session.refresh(user)
     return UserRead.model_validate(user)
