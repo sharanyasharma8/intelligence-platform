@@ -132,6 +132,7 @@ async def test_project_membership_and_task_permissions(workspace_client):
     assert created_activity.status_code == 200
     assert [item["event_type"] for item in created_activity.json()] == ["project.created"]
     assert created_activity.json()[0]["actor_name"] == "Project Manager"
+    assert created_activity.json()[0]["details"]["resource_label"] == "Chaayos creator campaign"
 
     outsider_list = await client.get("/api/v1/projects", headers=outsider_headers)
     assert outsider_list.status_code == 200
@@ -154,6 +155,7 @@ async def test_project_membership_and_task_permissions(workspace_client):
     assert member_activity.status_code == 200
     assert member_activity.json()[0]["event_type"] == "project.member_added"
     assert member_activity.json()[0]["details"]["member_role"] == "member"
+    assert member_activity.json()[0]["details"]["resource_label"] == "Project Employee"
 
     employee_activity = await client.get(
         f"/api/v1/projects/{project_id}/activity",
@@ -187,6 +189,7 @@ async def test_project_membership_and_task_permissions(workspace_client):
     )
     assert task_activity.json()[0]["event_type"] == "task.created"
     assert task_activity.json()[0]["details"]["assignee_count"] == 1
+    assert task_activity.json()[0]["details"]["resource_label"] == "Prepare creator shortlist"
 
     status_update = await client.patch(
         f"/api/v1/tasks/{task_id}",
