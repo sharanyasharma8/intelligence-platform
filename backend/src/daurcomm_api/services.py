@@ -89,9 +89,12 @@ async def verify_project_members(
     members = set(
         (
             await session.scalars(
-                select(ProjectMember.user_id).where(
+                select(ProjectMember.user_id)
+                .join(User, User.id == ProjectMember.user_id)
+                .where(
                     ProjectMember.project_id == project_id,
                     ProjectMember.user_id.in_(user_ids),
+                    User.is_active.is_(True),
                 )
             )
         ).all()
