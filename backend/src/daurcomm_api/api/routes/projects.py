@@ -68,6 +68,7 @@ async def create_project(
         target_type="project",
         target_id=project.id,
         summary="Created the project",
+        details={"resource_label": project.name},
     )
     await session.commit()
     await session.refresh(project)
@@ -109,7 +110,7 @@ async def update_project(
     for field, value in actual_changes.items():
         setattr(project, field, value)
 
-    details = {"changed_fields": sorted(actual_changes)}
+    details = {"changed_fields": sorted(actual_changes), "resource_label": project.name}
     if "status" in actual_changes:
         details["status_from"] = previous_status.value
         details["status_to"] = project.status.value
@@ -159,7 +160,8 @@ async def add_project_member(
     if not can_manage_project(user, project_role):
         raise HTTPException(status_code=403, detail="You cannot manage this project's members.")
 
-    await verify_org_users(session, user.organization_id, [payload.user_id])
+    verified_users = await verify_org_users(session, user.organization_id, [payload.user_id])
+    member_user = verified_users[0]
     existing = await session.scalar(
         select(ProjectMember).where(
             ProjectMember.project_id == project_id,
@@ -184,7 +186,10 @@ async def add_project_member(
         target_type="user",
         target_id=membership.user_id,
         summary="Added a project member",
-        details={"member_role": membership.role.value},
+        details={
+            "member_role": membership.role.value,
+            "resource_label": member_user.full_name,
+        },
     )
     await session.commit()
     await session.refresh(membership)
