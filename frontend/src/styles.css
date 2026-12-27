@@ -349,3 +349,18 @@ button:focus-visible { outline: 3px solid #8bcbb6; outline-offset: 2px; }
   .task-row-editable select { width: 115px; }
   .login-card { padding: 27px 21px; }
 }
+
+/* Project activity timeline */
+.activity-panel { margin-top: 14px; }
+.activity-feed { display: flex; flex-direction: column; }
+.activity-item { display: flex; gap: 12px; padding: 12px 4px; border-top: 1px solid #f0f1f3; }
+.activity-item:first-child { border-top: 0; }
+.activity-marker { width: 9px; height: 9px; flex: 0 0 auto; margin: 4px 0 0 2px; border: 2px solid #6eaa91; border-radius: 50%; background: #edf5f1; }
+.activity-copy { min-width: 0; flex: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.activity-copy > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.activity-copy strong { color: #3c4757; font-size: 10px; }
+.activity-copy span { color: #788492; font-size: 10px; }
+.activity-copy time { flex: 0 0 auto; color: #9aa2ac; font-size: 9px; }
+@media (max-width: 560px) {
+  .activity-copy { flex-direction: column; gap: 5px; }
+}
