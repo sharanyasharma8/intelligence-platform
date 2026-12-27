@@ -24,7 +24,8 @@ The employee-workspace branch adds:
 - First-login password-change enforcement and per-user token-version revocation.
 - PostgreSQL/Alembic persistence for projects, project memberships, tasks and multiple assignees.
 - API-side permission checks for the implemented project and task workflows.
-- Route-based employee, project and team workspaces.
+- Project-scoped activity events recorded in the same transaction as project, membership and task changes, with a paginated permission-checked history endpoint.
+- Route-based employee, project and team workspaces, including a recent-activity timeline.
 - Backend tests, frontend typecheck/build and Docker Compose integration checks.
 
 The employee-workspace implementation is the first operational vertical slice. It is not the completed campaign platform. The current UI token storage and remaining security/test gaps are documented in the draft PR and README.
