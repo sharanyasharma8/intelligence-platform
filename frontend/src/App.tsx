@@ -124,9 +124,9 @@ const pageCopy: Record<PageId, PageCopy> = {
 };
 
 async function fetchApiHealth(): Promise<{ status: string; service: string }> {
-  const response = await fetch("/api/v1/health/live");
+  const response = await fetch("/api/v1/health/ready");
   if (!response.ok) {
-    throw new Error("API health check failed");
+    throw new Error("API readiness check failed");
   }
   return response.json() as Promise<{ status: string; service: string }>;
 }
@@ -244,7 +244,7 @@ function App() {
           <div className="topbar-actions">
             <div className={"connection-status " + (apiHealth.isSuccess ? "connected" : "disconnected")}>
               <span className="status-dot" />
-              {apiHealth.isSuccess ? "API connected" : apiHealth.isLoading ? "Connecting" : "API unavailable"}
+              {apiHealth.isSuccess ? "API and database ready" : apiHealth.isLoading ? "Connecting" : "API not ready"}
             </div>
             <div className="topbar-divider" />
             <div className="topbar-icon" title="Notifications will be enabled with the workflow module">
