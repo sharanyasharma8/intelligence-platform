@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from daurcomm_api.models import (
     ProjectRole,
@@ -55,6 +55,14 @@ class UserCreate(BaseModel):
             raise ValueError("Enter a valid email address.")
         return value
 
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Enter the employee's full name.")
+        return value
+
 
 class UserRead(APIModel):
     id: UUID
@@ -70,11 +78,31 @@ class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=5000)
 
+    @field_validator("name")
+    @classmethod
+    def normalise_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Project name must contain at least two characters.")
+        return value
+
 
 class ProjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=5000)
     status: ProjectStatus | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self) -> "ProjectUpdate":
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("Project name cannot be cleared.")
+        if self.name is not None:
+            self.name = self.name.strip()
+            if len(self.name) < 2:
+                raise ValueError("Project name must contain at least two characters.")
+        if "status" in self.model_fields_set and self.status is None:
+            raise ValueError("Project status cannot be cleared.")
+        return self
 
 
 class ProjectRead(APIModel):
@@ -113,6 +141,28 @@ class TaskCreate(BaseModel):
     due_at: datetime | None = None
     assignee_ids: list[UUID] = Field(default_factory=list, max_length=20)
 
+    @field_validator("title")
+    @classmethod
+    def normalise_title(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Task title must contain at least two characters.")
+        return value
+
+    @field_validator("due_at")
+    @classmethod
+    def due_date_must_have_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("Task due dates must include a timezone.")
+        return value
+
+    @field_validator("assignee_ids")
+    @classmethod
+    def assignees_must_be_unique(cls, values: list[UUID]) -> list[UUID]:
+        if len(values) != len(set(values)):
+            raise ValueError("Duplicate task assignees are not allowed.")
+        return values
+
 
 class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=220)
@@ -120,6 +170,27 @@ class TaskUpdate(BaseModel):
     status: TaskStatus | None = None
     priority: TaskPriority | None = None
     due_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self) -> "TaskUpdate":
+        if "title" in self.model_fields_set and self.title is None:
+            raise ValueError("Task title cannot be cleared.")
+        if self.title is not None:
+            self.title = self.title.strip()
+            if len(self.title) < 2:
+                raise ValueError("Task title must contain at least two characters.")
+        if "status" in self.model_fields_set and self.status is None:
+            raise ValueError("Task status cannot be cleared.")
+        if "priority" in self.model_fields_set and self.priority is None:
+            raise ValueError("Task priority cannot be cleared.")
+        return self
+
+    @field_validator("due_at")
+    @classmethod
+    def due_date_must_have_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("Task due dates must include a timezone.")
+        return value
 
 
 class TaskRead(APIModel):
