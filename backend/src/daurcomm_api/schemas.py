@@ -1,6 +1,6 @@
 import re
-from typing import Any
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -223,7 +223,6 @@ class MyTaskRead(TaskRead):
 
 class UserStatusUpdate(BaseModel):
     is_active: bool
-
 
 
 class ActivityRead(BaseModel):
