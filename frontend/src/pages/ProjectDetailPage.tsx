@@ -1,0 +1,149 @@
+import { FormEvent, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Plus, Users } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+
+import { useAuth } from "../auth/AuthContext";
+import { apiRequest } from "../lib/api";
+
+type Project = { id: string; name: string; description: string | null; status: string; owner_id: string };
+type Employee = { id: string; full_name: string; email: string; role: string };
+type Member = { user_id: string; full_name: string; email: string; role: string };
+type Task = { id: string; title: string; description: string | null; status: string; priority: string; due_at: string | null };
+
+export default function ProjectDetailPage() {
+  const { projectId = "" } = useParams();
+  const { user } = useAuth();
+  const client = useQueryClient();
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [taskPriority, setTaskPriority] = useState("normal");
+  const [assigneeId, setAssigneeId] = useState("");
+  const [memberId, setMemberId] = useState("");
+  const [error, setError] = useState("");
+
+  const project = useQuery({
+    queryKey: ["project", projectId],
+    queryFn: () => apiRequest<Project>(`/api/v1/projects/${projectId}`),
+    enabled: Boolean(projectId)
+  });
+  const members = useQuery({
+    queryKey: ["project-members", projectId],
+    queryFn: () => apiRequest<Member[]>(`/api/v1/projects/${projectId}/members`),
+    enabled: Boolean(projectId)
+  });
+  const tasks = useQuery({
+    queryKey: ["project-tasks", projectId],
+    queryFn: () => apiRequest<Task[]>(`/api/v1/projects/${projectId}/tasks`),
+    enabled: Boolean(projectId)
+  });
+  const employees = useQuery({
+    queryKey: ["employees"],
+    queryFn: () => apiRequest<Employee[]>("/api/v1/organization/users"),
+    enabled: user?.role === "admin" || user?.role === "manager"
+  });
+
+  const canManage = user?.role === "admin" || project.data?.owner_id === user?.id;
+  const knownMemberIds = new Set((members.data ?? []).map((member) => member.user_id));
+  const availableEmployees = (employees.data ?? []).filter((employee) => !knownMemberIds.has(employee.id));
+
+  const addMember = useMutation({
+    mutationFn: () => apiRequest<Member>(`/api/v1/projects/${projectId}/members`, {
+      method: "POST", body: { user_id: memberId, role: "member" }
+    }),
+    onSuccess: async () => {
+      setMemberId("");
+      setError("");
+      await client.invalidateQueries({ queryKey: ["project-members", projectId] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Could not add this employee.")
+  });
+
+  const createTask = useMutation({
+    mutationFn: () => apiRequest<Task>(`/api/v1/projects/${projectId}/tasks`, {
+      method: "POST",
+      body: { title: taskTitle, description: taskDescription || null, priority: taskPriority, assignee_ids: assigneeId ? [assigneeId] : [] }
+    }),
+    onSuccess: async () => {
+      setTaskTitle("");
+      setTaskDescription("");
+      setAssigneeId("");
+      setError("");
+      await client.invalidateQueries({ queryKey: ["project-tasks", projectId] });
+      await client.invalidateQueries({ queryKey: ["my-work"] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Could not create this task.")
+  });
+
+  function submitTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    createTask.mutate();
+  }
+
+  if (project.isLoading) return <div className="empty-message">Loading project...</div>;
+  if (project.isError || !project.data) return <div className="empty-message error-text">This project is unavailable or you do not have access.</div>;
+
+  return (
+    <>
+      <div className="back-link"><Link to="/projects"><ArrowLeft size={15} /> All projects</Link></div>
+      <div className="page-title-row project-detail-heading">
+        <div><div className="page-eyebrow">PROJECT WORKSPACE</div><h1>{project.data.name}</h1><p>{project.data.description || "Work, ownership and delivery for this project."}</p></div>
+        <span className={`project-status ${project.data.status}`}>{project.data.status.replace("_", " ")}</span>
+      </div>
+
+      <div className="detail-columns">
+        <section className="content-panel detail-main-panel">
+          <div className="panel-heading"><div><h2>Tasks and deliverables</h2><p>Work assigned to project members.</p></div></div>
+          {canManage && (
+            <form className="inline-form compact-form" onSubmit={submitTask}>
+              <label>Task title<input required minLength={2} maxLength={220} value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="What needs to be done?" /></label>
+              <label>Description<textarea rows={2} value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} placeholder="Add useful context..." /></label>
+              <div className="form-row">
+                <label>Priority<select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+                <label>Assign to<select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}><option value="">Unassigned</option>{(members.data ?? []).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name}</option>)}</select></label>
+                <button className="primary-button" type="submit" disabled={createTask.isPending}><Plus size={15} /> Add task</button>
+              </div>
+              {error && <div className="form-error">{error}</div>}
+            </form>
+          )}
+          {tasks.isLoading ? <div className="empty-message">Loading tasks...</div> :
+            tasks.isError ? <div className="empty-message error-text">Tasks could not be loaded.</div> :
+            tasks.data?.length === 0 ? <div className="empty-message"><strong>No tasks yet.</strong><span>Project tasks will appear here as work is assigned.</span></div> :
+            <div className="task-list">
+              {tasks.data?.map((task) => (
+                <div className="task-row" key={task.id}>
+                  <div className={`task-status-dot ${task.status}`} />
+                  <div className="task-row-main"><strong>{task.title}</strong><span>{task.description || "No description"} · {task.status.replace("_", " ")}</span></div>
+                  <span className={`priority-pill ${task.priority}`}>{task.priority}</span>
+                </div>
+              ))}
+            </div>}
+        </section>
+
+        <aside className="content-panel detail-side-panel">
+          <div className="panel-heading"><div><h2><Users size={17} /> Project members</h2><p>People with access to this workspace.</p></div></div>
+          {canManage && availableEmployees.length > 0 && (
+            <form className="member-add-form" onSubmit={(event) => { event.preventDefault(); addMember.mutate(); }}>
+              <select required value={memberId} onChange={(event) => setMemberId(event.target.value)} aria-label="Select employee to add">
+                <option value="">Add an employee...</option>
+                {availableEmployees.map((employee) => <option value={employee.id} key={employee.id}>{employee.full_name}</option>)}
+              </select>
+              <button className="icon-action-button" type="submit" disabled={addMember.isPending} aria-label="Add project member"><Plus size={17} /></button>
+            </form>
+          )}
+          <div className="member-list">
+            {(members.data ?? []).map((member) => (
+              <div className="member-item" key={member.user_id}>
+                <div className="member-avatar">{member.full_name.slice(0, 1).toUpperCase()}</div>
+                <div className="member-copy"><strong>{member.full_name}</strong><span>{member.email}</span></div>
+                <span className="member-role">{member.role}</span>
+              </div>
+            ))}
+            {members.data?.length === 0 && <div className="empty-message">No members yet.</div>}
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
