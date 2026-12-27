@@ -173,3 +173,42 @@ async def test_employee_cannot_create_projects_or_manage_directory(workspace_cli
 
     missing_token = await client.get("/api/v1/auth/me")
     assert missing_token.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_new_employee_must_change_initial_password(workspace_client):
+    client = workspace_client["client"]
+    admin_token = await login(client, "admin@daurcomm.test", "Admin-password-123")
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    created = await client.post(
+        "/api/v1/organization/users",
+        headers=admin_headers,
+        json={
+            "email": "newhire@daurcomm.test",
+            "full_name": "New Hire",
+            "role": "employee",
+            "temporary_password": "Temporary-password-123",
+        },
+    )
+    assert created.status_code == 201
+    assert created.json()["password_change_required"] is True
+
+    newhire_token = await login(client, "newhire@daurcomm.test", "Temporary-password-123")
+    headers = {"Authorization": f"Bearer {newhire_token}"}
+    blocked = await client.get("/api/v1/projects", headers=headers)
+    assert blocked.status_code == 403
+
+    changed = await client.post(
+        "/api/v1/auth/change-password",
+        headers=headers,
+        json={
+            "current_password": "Temporary-password-123",
+            "new_password": "A-new-private-password-456",
+        },
+    )
+    assert changed.status_code == 200
+    assert changed.json()["password_change_required"] is False
+
+    allowed = await client.get("/api/v1/projects", headers=headers)
+    assert allowed.status_code == 200
