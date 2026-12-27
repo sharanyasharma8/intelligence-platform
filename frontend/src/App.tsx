@@ -3,6 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
+import CampaignDetailPage from "./pages/CampaignDetailPage";
+import CampaignsPage from "./pages/CampaignsPage";
+import ClientsPage from "./pages/ClientsPage";
 import LoginPage from "./pages/LoginPage";
 import PasswordChangePage from "./pages/PasswordChangePage";
 import MyWorkPage from "./pages/MyWorkPage";
@@ -36,6 +39,9 @@ export default function App() {
             <Route path="/my-work" element={<MyWorkPage />} />
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
+            <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/campaigns" element={<CampaignsPage />} />
+            <Route path="/campaigns/:campaignId" element={<CampaignDetailPage />} />
             <Route path="/team" element={<TeamPage />} />
             <Route path="/intelligence" element={<ComingSoonPage title="Marketing intelligence" />} />
             <Route path="/calendar" element={<ComingSoonPage title="Calendar" />} />
