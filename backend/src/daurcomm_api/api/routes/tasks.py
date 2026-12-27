@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
+from daurcomm_api.audit import record_activity
 from daurcomm_api.dependencies import CurrentUser, SessionDep
 from daurcomm_api.models import Task, TaskAssignee, User
 from daurcomm_api.schemas import TaskCreate, TaskRead, TaskUpdate, UserRead
@@ -59,6 +60,17 @@ async def create_task(
     await session.flush()
     for assignee_id in payload.assignee_ids:
         session.add(TaskAssignee(task_id=task.id, user_id=assignee_id))
+    record_activity(
+        session,
+        organization_id=user.organization_id,
+        project_id=project_id,
+        actor_id=user.id,
+        event_type="task.created",
+        target_type="task",
+        target_id=task.id,
+        summary="Created a task",
+        details={"priority": task.priority.value, "assignee_count": len(payload.assignee_ids)},
+    )
     await session.commit()
     await session.refresh(task)
     return TaskRead.model_validate(task)
@@ -90,8 +102,40 @@ async def update_task(
                 detail="Project members may only update the status of tasks assigned to them.",
             )
 
+    actual_changes = {}
     for field, value in changes.items():
-        setattr(task, field, value.strip() if field == "title" and value else value)
+        if field == "title" and value:
+            value = value.strip()
+        if getattr(task, field) != value:
+            actual_changes[field] = value
+
+    if not actual_changes:
+        return TaskRead.model_validate(task)
+
+    previous_status = task.status
+    previous_priority = task.priority
+    for field, value in actual_changes.items():
+        setattr(task, field, value)
+
+    details = {"changed_fields": sorted(actual_changes)}
+    if "status" in actual_changes:
+        details["status_from"] = previous_status.value
+        details["status_to"] = task.status.value
+    if "priority" in actual_changes:
+        details["priority_from"] = previous_priority.value
+        details["priority_to"] = task.priority.value
+    status_only = set(actual_changes) == {"status"}
+    record_activity(
+        session,
+        organization_id=user.organization_id,
+        project_id=task.project_id,
+        actor_id=user.id,
+        event_type="task.status_changed" if status_only else "task.updated",
+        target_type="task",
+        target_id=task.id,
+        summary="Changed task status" if status_only else "Updated task details",
+        details=details,
+    )
     await session.commit()
     await session.refresh(task)
     return TaskRead.model_validate(task)
@@ -126,11 +170,30 @@ async def replace_task_assignees(
 
     await verify_project_members(session, task.project_id, assignee_ids)
     current = await session.scalars(select(TaskAssignee).where(TaskAssignee.task_id == task_id))
-    for assignment in list(current):
-        await session.delete(assignment)
-    for assignee_id in assignee_ids:
-        session.add(TaskAssignee(task_id=task_id, user_id=assignee_id))
-    await session.commit()
+    current_assignments = list(current)
+    current_ids = {assignment.user_id for assignment in current_assignments}
+    desired_ids = set(assignee_ids)
+
+    if current_ids != desired_ids:
+        for assignment in current_assignments:
+            await session.delete(assignment)
+        for assignee_id in assignee_ids:
+            session.add(TaskAssignee(task_id=task_id, user_id=assignee_id))
+        record_activity(
+            session,
+            organization_id=user.organization_id,
+            project_id=task.project_id,
+            actor_id=user.id,
+            event_type="task.assignees_changed",
+            target_type="task",
+            target_id=task.id,
+            summary="Updated task assignees",
+            details={
+                "added_count": len(desired_ids - current_ids),
+                "removed_count": len(current_ids - desired_ids),
+            },
+        )
+        await session.commit()
 
     employees = await session.scalars(select(User).where(User.id.in_(assignee_ids)))
     return [UserRead.model_validate(employee) for employee in employees]
