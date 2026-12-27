@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
 from daurcomm_api.api.routes.activity import router as activity_router
+from daurcomm_api.api.routes.auth import router as auth_router
 from daurcomm_api.api.routes.campaigns import router as campaigns_router
 from daurcomm_api.api.routes.clients import router as clients_router
-from daurcomm_api.api.routes.auth import router as auth_router
 from daurcomm_api.api.routes.health import router as health_router
 from daurcomm_api.api.routes.my_work import router as my_work_router
 from daurcomm_api.api.routes.organization import router as organization_router
