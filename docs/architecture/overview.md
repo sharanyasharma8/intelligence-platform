@@ -1,40 +1,24 @@
 # Architecture overview
 
-## Architectural style
+This file is a short entry point. The detailed design and product boundaries are maintained in the following documents:
 
-The initial application is a modular monolith with separate background worker processes. The API and workers share domain services and persistence boundaries. Modules communicate through explicit service interfaces and durable domain events.
+- [Product brief and definition of done](../product/product-brief.md)
+- [Target system architecture](target-architecture.md)
+- [Domain model and data contracts](domain-model.md)
+- [Foundation review](foundation-review.md)
+- [Delivery roadmap and milestone exit criteria](../development/roadmap.md)
+- [Security and data handling](../security/data-handling.md)
+- [Akamai deployment and cost guardrails](akamai-deployment.md)
+- [ADR 0001: Modular monolith](decisions/0001-modular-monolith.md)
 
-This avoids premature microservices while retaining clear boundaries for later extraction if scale or ownership requires it.
+## Current implementation
 
-## Main components
+The initial branch contains a React/TypeScript workspace shell, a FastAPI application with health endpoints, PostgreSQL-backed local orchestration and initial CI.
 
-1. **Web application:** React and TypeScript. It renders role-aware workspaces and calls the versioned API.
-2. **API:** FastAPI. It handles request validation, authentication, authorisation and application use cases.
-3. **Domain modules:** Identity, organisation, clients, projects, campaigns, creators, tasks, documents, communications, scheduling, marketing intelligence, social content and reporting.
-4. **Persistence:** PostgreSQL is the source of truth. pgvector is an optional extension for semantic retrieval.
-5. **Background processing:** Valkey/Redis and RQ support ingestion, email synchronisation, reporting and scheduled workflows.
-6. **Intelligence:** Local model adapters, document parsers, retrieval, ranking and evaluation. Models do not bypass application permission checks.
-7. **External integrations:** Provider adapters isolate Gmail/Outlook, Google/Microsoft calendars and permitted social platform APIs.
-8. **Infrastructure:** Docker Compose for local development; Akamai Cloud and Terraform are optional deployment targets.
+Authentication, business records, migrations, authorisation, background workers, document processing, email/calendar integrations and marketing intelligence are not yet implemented.
 
-## Request flow
+## Architecture rule
 
-The web application calls a versioned API endpoint. The API authenticates the caller, validates input, checks organisation and resource-level permissions, invokes a domain service and persists the transaction. Long-running work is recorded through a transactional outbox and processed asynchronously.
+Implement the agreed end-to-end campaign workflow in vertical slices. The API owns business rules and permissions; PostgreSQL owns business records; workers own long-running and retryable jobs; AI produces reviewable candidate information and evidence-backed recommendations. No module may bypass the access-control layer.
 
-## Data flow principles
-
-- PostgreSQL is authoritative for business records.
-- Original documents are retained separately from extracted data.
-- Every extracted fact should retain a source reference and processing status.
-- Derived analytics must record their metric definition and source period.
-- Model recommendations must retain relevant evidence and model/rule version.
-- External side effects must be idempotent and auditable.
-
-## Deployment modes
-
-- **Local:** Docker Compose, local database, local queue and optional local models.
-- **Akamai:** Dockerised application on Cloud Compute, Cloud Firewall and optional storage/database services. Cloud deployment is not enabled by default because compute and storage can incur charges.
-
-## Initial implementation status
-
-The repository currently establishes the web shell, API health endpoints and local service composition. Business modules, migrations, authentication, queues and integrations are planned work and must not be represented as implemented until tested.
+The local Docker stack is the default zero-cost development environment. Akamai deployment is optional and conditional on verified funding/credits. Infrastructure provisioning is never run automatically.
