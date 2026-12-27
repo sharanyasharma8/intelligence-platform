@@ -60,6 +60,7 @@ The `feature/identity-project-workspace` branch builds the first operational mil
 - Organisation-scoped sign-in and first-login password-change enforcement.
 - Employee account creation, deactivation and reactivation.
 - Project, membership, task and multi-assignee persistence.
+- Permission-scoped project activity timeline for project changes, member additions, task changes, status transitions and assignment updates.
 - Backend permission checks for project and task operations.
 - Employee, project and team workspace screens.
 
