@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
