@@ -46,9 +46,75 @@ The architecture is a modular monolith. Do not introduce microservices, Kubernet
 
 ## Expected operating impact
 
-The planning model estimates **5.75 hours of recoverable repetitive effort per campaign** across brief handling, follow-ups, creator research, coordination, deliverable tracking and reporting. At 20 campaigns per month, that is an illustrative 115 hours of capacity per month (about 0.72 of a 160-hour work month). These are assumptions for pilot validation, not measured DaurComm savings. The blueprint documents the calculations, cost assumptions and measurement method.
+The platform is designed to recover time currently spent moving information between briefs, email, spreadsheets, creator lists, calendars, task trackers and campaign reports. The benefit is not simply fewer clicks. It is a connected operating workflow: verified briefs become campaign workspaces, work is assigned and tracked, historical evidence is reusable, and results flow into reporting.
 
-The proposed adoption path starts with 8–12 internal users and 3–5 client workspaces, then expands only after the pilot is proven. These are planning cohorts, not claims about DaurComm's actual headcount or client count.
+**Illustrative target: recover 5.75 hours of repetitive work per campaign, or approximately 41% of the six activities modelled below.** This is a planning scenario for the complete target platform, not a measured result of the current employee-workspace release.
+
+### Where the time is expected to be recovered
+
+| Campaign activity | Manual baseline | Assisted target | Time recovered |
+|---|---:|---:|---:|
+| Brief review and field capture | 1.50 h | 0.75 h | 0.75 h |
+| Missing-information follow-ups | 1.00 h | 0.50 h | 0.50 h |
+| Creator research and shortlist preparation | 5.00 h | 3.50 h | 1.50 h |
+| Internal coordination and meeting scheduling | 1.50 h | 0.75 h | 0.75 h |
+| Deliverable and status consolidation | 2.00 h | 1.25 h | 0.75 h |
+| Performance data consolidation and report preparation | 3.00 h | 1.50 h | 1.50 h |
+| **Total per campaign** | **14.00 h** | **8.25 h** | **5.75 h** |
+
+The model covers selected repetitive administrative and research activities. It does not assume automation of creative production, negotiation, strategic decisions, client waiting time or final approvals.
+
+### Capacity and indicative cost value
+
+At an assumed 160 productive hours per employee work-month and an illustrative loaded employee cost of ₹500–₹800 per productive hour:
+
+| Campaigns per month | Capacity recovered | Work-month equivalent | Indicative monthly capacity value |
+|---:|---:|---:|---:|
+| 10 | 57.5 h | 0.36 | ₹28,750–₹46,000 |
+| 20 | 115 h | 0.72 | ₹57,500–₹92,000 |
+| 30 | 172.5 h | 1.08 | ₹86,250–₹1,38,000 |
+
+At 20 campaigns per month, the model translates to **1,380 hours of annual capacity** and **₹6.9–₹11.04 lakh of annual capacity value**.
+
+These figures represent gross value of released employee capacity, not net savings, profit, revenue or guaranteed ROI. They exclude platform build and maintenance, onboarding, hosting, storage, backups, inference hardware, integration charges and support. Released time becomes a direct cash saving only when it avoids an actual expense; otherwise, it creates capacity for additional delivery, stronger client service and higher-value work.
+
+### Who is expected to use it
+
+| Internal team | Expected use and benefit |
+|---|---|
+| Account and client servicing | Keep client context, campaign requirements, clarifications and approvals together; reduce repeated status chasing |
+| Campaign and project managers | Coordinate owners, tasks, due dates, deliverables and blockers in one campaign workspace |
+| Influencer and creator operations | Reuse creator profiles and historical observations; prepare shortlists with traceable evidence |
+| Strategy and research | Find comparable campaigns and supporting data faster; review explainable recommendations |
+| Creative and content teams | Work from verified briefs, brand guidelines, asset versions and approval status |
+| Analytics and reporting | Reduce manual data consolidation and metric reconciliation; produce more consistent reports |
+| Leadership and operations | Review authorised workload, campaign progress, risks and delivery capacity |
+
+The platform is intended to support professional judgement, not replace it or measure employees through activity surveillance.
+
+### Client engagements expected to benefit
+
+The first release is an internal DaurComm workspace. Employees use it to operate client work; an external client portal is not part of the initial pilot.
+
+- **Influencer and creator campaigns:** brief verification, creator discovery, shortlists, outreach context, deliverables and performance.
+- **UGC and content production:** production assignments, asset versions, review cycles, usage information and delivery status.
+- **PR and brand awareness:** objectives, milestones, activity records, approvals, coverage evidence and outcome summaries.
+- **Always-on social media retainers:** content calendars, drafts, assets, approvals, publishing status and recurring reports.
+- **Lead generation and research:** target definitions, research activity, source references, progress and measurable outcomes.
+- **Website, application and integrated digital projects:** project plans, milestones, ownership, approvals, risks and delivery reporting.
+
+### Proposed adoption path
+
+| Stage | Planning cohort | Purpose |
+|---|---:|---|
+| Controlled internal pilot | 8–12 employees | Include account servicing, campaign operations, creator operations, content, research/reporting and managers |
+| Client-workflow pilot | 3–5 client workspaces | Test different service lines, rather than validating only one campaign type |
+| Wider internal rollout | 20–40 employees | Expand after role access, support processes and end-to-end workflows are proven |
+| Broader client coverage | 10–20 active client workspaces | Illustrative capacity envelope, subject to observed workload and performance |
+
+Employee numbers, client counts, campaign volumes, activity durations and hourly costs are planning assumptions. They are not verified DaurComm headcount, customer counts, current operating costs or achieved savings. A pilot must measure baseline effort and compare like-for-like campaigns before reporting realised impact.
+
+**Full methodology:** [Platform architecture and business impact blueprint](docs/platform-blueprint.md), including assumptions, calculation details, pilot measurement definitions, target architecture and rollout milestones.
 
 ## Current implementation
 
