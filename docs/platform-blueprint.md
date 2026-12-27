@@ -119,8 +119,7 @@ flowchart TB
     end
 
     subgraph Data["Persistence and asynchronous processing"]
-      PG[("PostgreSQL system of record")]
-      VEC[("pgvector / full-text retrieval")]
+      PG[("PostgreSQL system of record, full-text search and optional pgvector")]
       FILES[("Document and media storage")]
       OUTBOX["Transactional outbox"]
       QUEUE["Valkey + RQ workers"]
@@ -153,7 +152,7 @@ flowchart TB
     REPORT --> PG
     AUDIT --> PG
     DOCS --> FILES
-    CREATOR --> VEC
+    CREATOR --> PG
     DOCS --> OUTBOX
     COMMS --> OUTBOX
     REPORT --> OUTBOX
@@ -163,7 +162,6 @@ flowchart TB
     QUEUE --> SOCIAL
     QUEUE --> MODEL
     QUEUE --> PG
-    PG --> VEC
 ```
 
 The diagram is the intended logical architecture, not a claim that every box is already implemented. The first release is a single-organisation internal system with one web application and one API. The API is the authority for business rules and access decisions.
