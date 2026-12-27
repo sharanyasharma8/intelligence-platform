@@ -291,6 +291,8 @@ async def test_admin_can_deactivate_and_reactivate_employee(workspace_client):
     )
     assert created.status_code == 201
     employee_id = created.json()["id"]
+    old_token = await login(client, "newhire@daurcomm.test", "Temporary-password-123")
+    old_headers = {"Authorization": f"Bearer {old_token}"}
 
     deactivated = await client.patch(
         f"/api/v1/organization/users/{employee_id}/status",
@@ -305,6 +307,8 @@ async def test_admin_can_deactivate_and_reactivate_employee(workspace_client):
         json={"email": "newhire@daurcomm.test", "password": "Temporary-password-123"},
     )
     assert inactive_login.status_code == 401
+    inactive_session = await client.get("/api/v1/auth/me", headers=old_headers)
+    assert inactive_session.status_code == 401
 
     directory = await client.get("/api/v1/organization/users", headers=admin_headers)
     directory_entry = next(item for item in directory.json() if item["id"] == employee_id)
@@ -317,6 +321,9 @@ async def test_admin_can_deactivate_and_reactivate_employee(workspace_client):
     )
     assert reactivated.status_code == 200
     assert reactivated.json()["is_active"] is True
+
+    revoked_session = await client.get("/api/v1/auth/me", headers=old_headers)
+    assert revoked_session.status_code == 401
 
     active_login = await client.post(
         "/api/v1/auth/login",
