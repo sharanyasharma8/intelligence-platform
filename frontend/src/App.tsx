@@ -13,7 +13,6 @@ import {
   FolderKanban,
   LayoutDashboard,
   Menu,
-  Search,
   Settings2,
   ShieldCheck,
   Sparkles,
