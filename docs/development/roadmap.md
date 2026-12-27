@@ -36,7 +36,7 @@ The end goal is not a collection of disconnected dashboards. It is one working c
 Tasks:
 - Map how DaurComm currently receives briefs, tracks work and communicates.
 - Identify actual user roles, teams and access expectations.
-- Inventory the five-year historical dataset: file types, folders, date coverage, campaign counts, creator-level data, cost fields, performance fields and missingness.
+- Inventory the available historical dataset: file types, folders, date coverage, campaign counts, creator-level data, cost fields, performance fields and missingness.
 - Inspect a small authorised and redacted sample from each source type.
 - Confirm email and calendar provider(s), OAuth permissions and account eligibility.
 - Confirm DaurComm's preferred process for automatic email sending and approvals.
