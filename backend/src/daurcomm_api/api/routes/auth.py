@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from daurcomm_api.config import get_settings
 from daurcomm_api.dependencies import CurrentUser, SessionDep
-from daurcomm_api.models import User
+from daurcomm_api.models import Organization, User
 from daurcomm_api.schemas import (
     ChangePasswordRequest,
     LoginRequest,
@@ -20,7 +20,13 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 @router.post("/login", response_model=TokenResponse)
 async def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
     user = await session.scalar(
-        select(User).where(User.email == payload.email, User.is_active.is_(True))
+        select(User)
+        .join(Organization, Organization.id == User.organization_id)
+        .where(
+            Organization.slug == payload.organization_slug,
+            User.email == payload.email,
+            User.is_active.is_(True),
+        )
     )
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
