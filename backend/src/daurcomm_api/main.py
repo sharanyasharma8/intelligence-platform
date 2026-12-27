@@ -17,24 +17,27 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await get_engine().dispose()
 
 
-app = FastAPI(
-    title=settings.app_name,
-    version="0.1.0",
-    description="Business operations and marketing intelligence API.",
-    lifespan=lifespan,
-)
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title=settings.app_name,
+        version="0.2.0",
+        description="DaurComm identity and employee workspace API.",
+        lifespan=lifespan,
+    )
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    )
+    application.include_router(api_router)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.allowed_origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
-)
+    @application.get("/", include_in_schema=False)
+    async def root() -> dict[str, str]:
+        return {"service": "daurcomm-api", "docs": "/docs"}
 
-app.include_router(api_router)
+    return application
 
 
-@app.get("/", include_in_schema=False)
-async def root() -> dict[str, str]:
-    return {"service": "daurcomm-api", "docs": "/docs"}
+app = create_app()
