@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "daurcomm-platform-api"
 version = "0.1.0"
 description = "API for the DaurComm Intelligence Platform"
-readme = "../README.md"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1",
