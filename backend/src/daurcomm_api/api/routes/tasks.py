@@ -69,7 +69,11 @@ async def create_task(
         target_type="task",
         target_id=task.id,
         summary="Created a task",
-        details={"priority": task.priority.value, "assignee_count": len(payload.assignee_ids)},
+        details={
+            "priority": task.priority.value,
+            "assignee_count": len(payload.assignee_ids),
+            "resource_label": task.title,
+        },
     )
     await session.commit()
     await session.refresh(task)
@@ -117,7 +121,7 @@ async def update_task(
     for field, value in actual_changes.items():
         setattr(task, field, value)
 
-    details = {"changed_fields": sorted(actual_changes)}
+    details = {"changed_fields": sorted(actual_changes), "resource_label": task.title}
     if "status" in actual_changes:
         details["status_from"] = previous_status.value
         details["status_to"] = task.status.value
@@ -191,6 +195,7 @@ async def replace_task_assignees(
             details={
                 "added_count": len(desired_ids - current_ids),
                 "removed_count": len(current_ids - desired_ids),
+                "resource_label": task.title,
             },
         )
         await session.commit()
