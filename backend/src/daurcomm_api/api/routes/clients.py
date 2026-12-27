@@ -76,7 +76,10 @@ async def create_client(
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="A client with this name already exists.") from None
+        raise HTTPException(
+            status_code=409,
+            detail="A client with this name already exists.",
+        ) from None
     await session.refresh(client)
     return ClientRead.model_validate(client)
 
@@ -121,7 +124,10 @@ async def create_brand(
         select(Brand.id).where(Brand.client_id == client_id, Brand.name == payload.name)
     )
     if existing is not None:
-        raise HTTPException(status_code=409, detail="A brand with this name already exists for the client.")
+        raise HTTPException(
+            status_code=409,
+            detail="A brand with this name already exists for the client.",
+        )
 
     brand = Brand(
         organization_id=user.organization_id,
@@ -135,6 +141,9 @@ async def create_brand(
         await session.commit()
     except IntegrityError:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="A brand with this name already exists for the client.") from None
+        raise HTTPException(
+            status_code=409,
+            detail="A brand with this name already exists for the client.",
+        ) from None
     await session.refresh(brand)
     return BrandRead.model_validate(brand)
