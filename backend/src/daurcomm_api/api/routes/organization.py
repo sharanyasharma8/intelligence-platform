@@ -9,7 +9,10 @@ from daurcomm_api.schemas import UserCreate, UserRead
 from daurcomm_api.security import hash_password
 
 router = APIRouter(prefix="/organization", tags=["organisation"])
-ManagerOrAdmin = Annotated[User, Depends(require_roles(UserRole.ADMIN.value, UserRole.MANAGER.value))]
+ManagerOrAdmin = Annotated[
+    User,
+    Depends(require_roles(UserRole.ADMIN.value, UserRole.MANAGER.value)),
+]
 AdminOnly = Annotated[User, Depends(require_roles(UserRole.ADMIN.value))]
 
 
