@@ -76,6 +76,13 @@ Tasks:
 
 **Goal:** Make marketing work a first-class part of operations.
 
+### Current implementation status
+
+The active employee-workspace branch now includes an initial persisted client and brand model, campaign records with lifecycle stages and date validation, and a required link from each campaign to a project workspace. Client/brand and campaign APIs enforce organisation boundaries, and campaign visibility follows project membership. The frontend has client/brand management plus campaign list and detail/status screens.
+
+Phase 2 remains **in progress**. Contacts and communication preferences, deliverables, approval workflows, budget and cost records, campaign metric contracts, data provenance and reconciliation are not yet implemented. The current campaign activity events are recorded in the linked project timeline; organisation-wide client/account audit history is still outstanding.
+
+
 Tasks:
 - Add client, brand and contact records.
 - Add campaigns, campaign/project linkage and campaign stages.
