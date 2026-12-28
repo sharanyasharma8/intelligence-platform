@@ -327,6 +327,10 @@ class Campaign(Base):
             "budget_amount IS NULL OR (budget_amount >= 0 AND budget_currency IS NOT NULL)",
             name="ck_campaigns_budget_currency",
         ),
+        CheckConstraint(
+            "budget_currency IS NULL OR length(budget_currency) = 3",
+            name="ck_campaigns_budget_currency_length",
+        ),
         Index("ix_campaigns_org_status", "organization_id", "status"),
         Index("ix_campaigns_project", "project_id"),
         Index("ix_campaigns_client", "client_id"),
