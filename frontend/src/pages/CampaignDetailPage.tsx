@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,7 +12,8 @@ import {
   Plus,
   Send,
   ThumbsUp,
-  UserRound
+  UserRound,
+  WalletCards
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
@@ -23,6 +24,7 @@ type Campaign = {
   id: string; name: string; client_id: string; client_name: string; brand_id: string | null;
   brand_name: string | null; project_id: string; project_name: string; campaign_type: string;
   status: string; objective: string | null; start_date: string | null; end_date: string | null;
+  budget_amount: string | null; budget_currency: string | null;
 };
 type Member = { user_id: string; full_name: string; email: string; role: string; is_active: boolean };
 type Deliverable = {
@@ -34,6 +36,16 @@ type Deliverable = {
 type Review = {
   id: string; deliverable_id: string; reviewer_id: string; reviewer_name: string;
   decision: "approved" | "changes_requested"; comment: string | null; created_at: string;
+};
+type CampaignCost = {
+  id: string; campaign_id: string; entry_type: "charge" | "credit"; category: string;
+  amount: string; currency: string; description: string | null; source_reference: string | null;
+  incurred_on: string; created_by_id: string; created_by_name: string; created_at: string;
+};
+type FinancialSummary = {
+  campaign_id: string; budget_amount: string | null; currency: string | null;
+  total_charges: string; total_credits: string; net_spend: string;
+  remaining_budget: string | null; entry_count: number;
 };
 
 const statuses = ["draft", "brief_pending", "ready", "active", "on_hold", "completed", "cancelled"];
@@ -63,6 +75,21 @@ function formatDateTime(value: string): string {
     : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
+function formatMoney(value: string | null, currency: string | null): string {
+  if (value === null) return "Not set";
+  if (!currency) return value;
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(Number(value));
+  } catch {
+    return `${currency} ${value}`;
+  }
+}
+
 export default function CampaignDetailPage() {
   const { campaignId = "" } = useParams();
   const { user } = useAuth();
@@ -79,6 +106,15 @@ export default function CampaignDetailPage() {
   const [expandedHistoryId, setExpandedHistoryId] = useState("");
   const [reviewingId, setReviewingId] = useState("");
   const [reviewComment, setReviewComment] = useState("");
+  const [budgetAmount, setBudgetAmount] = useState("");
+  const [budgetCurrency, setBudgetCurrency] = useState("");
+  const [costType, setCostType] = useState<"charge" | "credit">("charge");
+  const [costCategory, setCostCategory] = useState("production");
+  const [costAmount, setCostAmount] = useState("");
+  const [costCurrency, setCostCurrency] = useState("");
+  const [costDescription, setCostDescription] = useState("");
+  const [costReference, setCostReference] = useState("");
+  const [costDate, setCostDate] = useState("");
 
   const campaign = useQuery({
     queryKey: ["campaign", campaignId],
@@ -100,6 +136,24 @@ export default function CampaignDetailPage() {
     queryFn: () => apiRequest<Review[]>(`/api/v1/deliverables/${expandedHistoryId}/reviews`),
     enabled: Boolean(expandedHistoryId)
   });
+  const financialSummary = useQuery({
+    queryKey: ["campaign-financial-summary", campaignId],
+    queryFn: () => apiRequest<FinancialSummary>(`/api/v1/campaigns/${campaignId}/financial-summary`),
+    enabled: Boolean(campaignId)
+  });
+  const costs = useQuery({
+    queryKey: ["campaign-costs", campaignId],
+    queryFn: () => apiRequest<CampaignCost[]>(`/api/v1/campaigns/${campaignId}/costs`),
+    enabled: Boolean(campaignId)
+  });
+
+  useEffect(() => {
+    if (campaign.data) {
+      setBudgetAmount(campaign.data.budget_amount ?? "");
+      setBudgetCurrency(campaign.data.budget_currency ?? "");
+      setCostCurrency(campaign.data.budget_currency ?? "");
+    }
+  }, [campaign.data]);
 
   const currentMembership = (members.data ?? []).find((member) => member.user_id === user?.id);
   const canManageProject = user?.role === "admin"
@@ -109,6 +163,9 @@ export default function CampaignDetailPage() {
   const invalidateWorkflow = async (projectId?: string) => {
     await queryClient.invalidateQueries({ queryKey: ["campaign-deliverables", campaignId] });
     await queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+    await queryClient.invalidateQueries({ queryKey: ["campaign-financial-summary", campaignId] });
+    await queryClient.invalidateQueries({ queryKey: ["campaign-costs", campaignId] });
+    await queryClient.invalidateQueries({ queryKey: ["campaign", campaignId] });
     if (projectId) {
       await queryClient.invalidateQueries({ queryKey: ["project-activity", projectId] });
     }
@@ -125,6 +182,46 @@ export default function CampaignDetailPage() {
       await invalidateWorkflow(campaign.data?.project_id);
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : "Campaign could not be updated.")
+  });
+
+  const updateBudget = useMutation({
+    mutationFn: () => apiRequest<Campaign>(`/api/v1/campaigns/${campaignId}`, {
+      method: "PATCH",
+      body: {
+        budget_amount: budgetAmount.trim() ? budgetAmount : null,
+        budget_currency: budgetCurrency.trim() ? budgetCurrency.trim().toUpperCase() : null
+      }
+    }),
+    onSuccess: async () => {
+      setError("");
+      await queryClient.invalidateQueries({ queryKey: ["campaign", campaignId] });
+      await queryClient.invalidateQueries({ queryKey: ["campaign-financial-summary", campaignId] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Campaign budget could not be saved.")
+  });
+
+  const createCost = useMutation({
+    mutationFn: () => apiRequest<CampaignCost>(`/api/v1/campaigns/${campaignId}/costs`, {
+      method: "POST",
+      body: {
+        entry_type: costType,
+        category: costCategory,
+        amount: costAmount,
+        currency: costCurrency.trim().toUpperCase(),
+        description: costDescription || null,
+        source_reference: costReference || null,
+        incurred_on: costDate
+      }
+    }),
+    onSuccess: async () => {
+      setCostAmount("");
+      setCostDescription("");
+      setCostReference("");
+      setError("");
+      await invalidateWorkflow(campaign.data?.project_id);
+      await queryClient.invalidateQueries({ queryKey: ["campaign", campaignId] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Cost entry could not be recorded.")
   });
 
   const createDeliverable = useMutation({
@@ -194,6 +291,18 @@ export default function CampaignDetailPage() {
     createDeliverable.mutate();
   }
 
+  function submitBudget(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    updateBudget.mutate();
+  }
+
+  function submitCost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    createCost.mutate();
+  }
+
   if (campaign.isLoading) return <div className="empty-message">Loading campaign...</div>;
   if (campaign.isError || !campaign.data) return <div className="empty-message error-text">This campaign is unavailable or you do not have access.</div>;
 
@@ -234,6 +343,76 @@ export default function CampaignDetailPage() {
           )}
         </aside>
       </div>
+
+      <section className="content-panel campaign-finance-panel">
+        <div className="panel-heading">
+          <div><h2><WalletCards size={17} /> Budget and campaign costs</h2><p>Track the approved budget against recorded charges and credits.</p></div>
+        </div>
+
+        {financialSummary.isLoading ? <div className="empty-message">Loading financial summary...</div> :
+          financialSummary.isError ? <div className="empty-message error-text">Financial summary could not be loaded.</div> :
+          <div className="campaign-finance-summary">
+            <div className="finance-metric"><span>Budget</span><strong>{formatMoney(financialSummary.data?.budget_amount ?? null, financialSummary.data?.currency ?? null)}</strong></div>
+            <div className="finance-metric"><span>Charges</span><strong>{formatMoney(financialSummary.data?.total_charges ?? "0.00", financialSummary.data?.currency ?? null)}</strong></div>
+            <div className="finance-metric"><span>Credits</span><strong>{formatMoney(financialSummary.data?.total_credits ?? "0.00", financialSummary.data?.currency ?? null)}</strong></div>
+            <div className="finance-metric"><span>Net spend</span><strong>{formatMoney(financialSummary.data?.net_spend ?? "0.00", financialSummary.data?.currency ?? null)}</strong></div>
+            <div className="finance-metric"><span>Remaining budget</span><strong>{formatMoney(financialSummary.data?.remaining_budget ?? null, financialSummary.data?.currency ?? null)}</strong></div>
+          </div>
+        }
+
+        {canManageProject && (
+          <form className="inline-form compact-form campaign-budget-form" onSubmit={submitBudget}>
+            <div className="panel-subheading"><strong>Campaign budget</strong><span>Set or revise the planned amount. Currency locks after the first cost record.</span></div>
+            <div className="form-row">
+              <label>Budget amount<input type="number" min="0" step="0.01" value={budgetAmount} onChange={(event) => setBudgetAmount(event.target.value)} placeholder="e.g. 150000.00" /></label>
+              <label>Currency<input required={budgetAmount.trim().length > 0} minLength={3} maxLength={3} value={budgetCurrency} onChange={(event) => setBudgetCurrency(event.target.value.toUpperCase())} placeholder="e.g. INR" /></label>
+            </div>
+            <div className="form-actions"><button className="primary-button" type="submit" disabled={updateBudget.isPending}>{updateBudget.isPending ? "Saving..." : "Save budget"}</button></div>
+          </form>
+        )}
+
+        {canManageProject && (
+          <form className="inline-form compact-form campaign-cost-form" onSubmit={submitCost}>
+            <div className="panel-subheading"><strong>Record a cost or credit</strong><span>Entries are retained as recorded. Use a credit to document a refund or correction.</span></div>
+            <div className="form-row">
+              <label>Entry type<select value={costType} onChange={(event) => setCostType(event.target.value as "charge" | "credit")}><option value="charge">Cost / charge</option><option value="credit">Credit / refund</option></select></label>
+              <label>Category<input required minLength={2} maxLength={80} value={costCategory} onChange={(event) => setCostCategory(event.target.value)} placeholder="e.g. creator_fee" /></label>
+            </div>
+            <div className="form-row">
+              <label>Amount<input required type="number" min="0.01" step="0.01" value={costAmount} onChange={(event) => setCostAmount(event.target.value)} placeholder="e.g. 12500.00" /></label>
+              <label>Currency<input required minLength={3} maxLength={3} value={costCurrency} onChange={(event) => setCostCurrency(event.target.value.toUpperCase())} placeholder="e.g. INR" /></label>
+            </div>
+            <div className="form-row">
+              <label>Incurred on<input required type="date" value={costDate} onChange={(event) => setCostDate(event.target.value)} /></label>
+              <label>Invoice / source reference<input maxLength={180} value={costReference} onChange={(event) => setCostReference(event.target.value)} placeholder="Invoice number or source ID" /></label>
+            </div>
+            <label>Description<textarea rows={2} maxLength={2000} value={costDescription} onChange={(event) => setCostDescription(event.target.value)} placeholder="Optional explanation or cost context." /></label>
+            <div className="form-actions"><button className="primary-button" type="submit" disabled={createCost.isPending}>{createCost.isPending ? "Recording..." : "Record entry"}</button></div>
+          </form>
+        )}
+
+        <div className="campaign-cost-ledger">
+          <div className="panel-subheading"><strong>Cost ledger</strong><span>{costs.data?.length ?? 0} recorded entries</span></div>
+          {costs.isLoading ? <div className="empty-message">Loading cost entries...</div> :
+            costs.isError ? <div className="empty-message error-text">Cost entries could not be loaded.</div> :
+            costs.data?.length === 0 ? <div className="empty-message"><strong>No costs recorded.</strong><span>Campaign charges and credits will appear here with their source references.</span></div> :
+            <div className="campaign-cost-list">
+              {costs.data?.map((cost) => (
+                <article className="campaign-cost-item" key={cost.id}>
+                  <div className="campaign-cost-item-main">
+                    <strong>{cost.category.replaceAll("_", " ")}</strong>
+                    <span>{cost.entry_type === "credit" ? "Credit" : "Charge"} · {formatDate(cost.incurred_on)}</span>
+                    {cost.description && <p>{cost.description}</p>}
+                    {cost.source_reference && <small>Source: {cost.source_reference}</small>}
+                    <small>Recorded by {cost.created_by_name}</small>
+                  </div>
+                  <strong className={cost.entry_type === "credit" ? "cost-credit" : "cost-charge"}>{cost.entry_type === "credit" ? "−" : "+"}{formatMoney(cost.amount, cost.currency)}</strong>
+                </article>
+              ))}
+            </div>}
+        </div>
+        <div className="campaign-status-note"><WalletCards size={15} /><span>Each campaign uses one ledger currency. Costs are stored as decimal amounts, and totals are derived from charge and credit entries. No foreign-exchange conversion is applied.</span></div>
+      </section>
 
       <section className="content-panel campaign-deliverables-panel">
         <div className="panel-heading">
