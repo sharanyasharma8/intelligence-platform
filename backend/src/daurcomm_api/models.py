@@ -76,6 +76,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         UniqueConstraint("organization_id", "email", name="uq_users_org_email"),
+        UniqueConstraint("id", "organization_id", name="uq_users_id_org"),
         Index("ix_users_organization_active", "organization_id", "is_active"),
     )
 
@@ -323,6 +324,7 @@ class Campaign(Base):
         Index("ix_campaigns_org_status", "organization_id", "status"),
         Index("ix_campaigns_project", "project_id"),
         Index("ix_campaigns_client", "client_id"),
+        UniqueConstraint("id", "project_id", "organization_id", name="uq_campaigns_id_project_org"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -350,4 +352,97 @@ class Campaign(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+
+class DeliverableStatus(enum.StrEnum):
+    PLANNED = "planned"
+    IN_PROGRESS = "in_progress"
+    SUBMITTED = "submitted"
+    CHANGES_REQUESTED = "changes_requested"
+    APPROVED = "approved"
+
+
+class DeliverableReviewDecision(enum.StrEnum):
+    APPROVED = "approved"
+    CHANGES_REQUESTED = "changes_requested"
+
+
+class Deliverable(Base):
+    __tablename__ = "deliverables"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["campaign_id", "project_id", "organization_id"],
+            ["campaigns.id", "campaigns.project_id", "campaigns.organization_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["owner_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["created_by_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("quantity >= 1", name="ck_deliverables_quantity_positive"),
+        UniqueConstraint("id", "organization_id", name="uq_deliverables_id_org"),
+        Index("ix_deliverables_campaign_status", "campaign_id", "status"),
+        Index("ix_deliverables_owner_due", "owner_id", "due_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    campaign_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    owner_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    title: Mapped[str] = mapped_column(String(220), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    deliverable_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[DeliverableStatus] = mapped_column(
+        Enum(DeliverableStatus, native_enum=False, length=24),
+        default=DeliverableStatus.PLANNED,
+        nullable=False,
+    )
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class DeliverableReview(Base):
+    __tablename__ = "deliverable_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["deliverable_id", "organization_id"],
+            ["deliverables.id", "deliverables.organization_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["reviewer_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_deliverable_reviews_deliverable_created", "deliverable_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    deliverable_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    decision: Mapped[DeliverableReviewDecision] = mapped_column(
+        Enum(DeliverableReviewDecision, native_enum=False, length=24),
+        nullable=False,
+    )
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
