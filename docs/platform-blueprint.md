@@ -444,6 +444,11 @@ A milestone is complete only when its working workflow, tests, permissions and o
 - Database-level composite constraints that tie each campaign to a client and project in the same organisation and constrain optional brand linkage to that client.
 - Client/brand management, campaign list, campaign detail and status controls in the frontend.
 - Campaign creation and lifecycle changes recorded in the linked project's activity stream.
+- Campaign deliverables with organisation/campaign/project integrity constraints, an active project-member owner, format, quantity, due date and workflow status.
+- Deliverable start and submission actions restricted to the assigned owner; project owners/editors can review submitted work.
+- Review history records the reviewer, decision, optional comment and timestamp. Change requests require a comment, approved/submitted items are frozen from metadata edits, and self-approval is blocked.
+- Deliverable creation, start, submission and review decisions are recorded in project activity; review history is available through a project-scoped API.
+- Campaign detail UI supports deliverable creation/assignment, employee submission, approval/change requests and review-history inspection.
 - Client and campaign read scopes enforced by the API; non-administrative campaign access follows project membership.
 - CI coverage for backend lint/tests, frontend typecheck/build and Docker Compose startup/readiness integration.
 
@@ -452,7 +457,7 @@ The client/campaign slice is a first Phase 2 baseline, not the completed campaig
 ### Planned, not yet implemented
 
 - Client contacts, account ownership, communication preferences and consent/approved-channel records.
-- Deliverable approvals, campaign budget/cost records, performance metric contracts and client-ready reporting.
+- Client contacts and communication preferences, campaign budget/cost records, performance metric contracts and client-ready reporting.
 - Secure document storage, OCR/VLM extraction and human review.
 - Historical campaign/creator data ingestion, entity resolution and quality reporting.
 - Mail and calendar provider integrations, background workers and durable automation.
