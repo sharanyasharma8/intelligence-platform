@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 from datetime import date, datetime
 from typing import Any
 from uuid import UUID
@@ -8,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from daurcomm_api.models import (
     CampaignStatus,
     CampaignType,
+    CampaignCostType,
     DeliverableReviewDecision,
     DeliverableStatus,
     ProjectRole,
@@ -294,6 +296,8 @@ class CampaignCreate(BaseModel):
     project_id: UUID
     campaign_type: CampaignType
     objective: str | None = Field(default=None, max_length=5000)
+    budget_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    budget_currency: str | None = Field(default=None, min_length=3, max_length=3)
     start_date: date | None = None
     end_date: date | None = None
 
@@ -306,9 +310,16 @@ class CampaignCreate(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_dates(self) -> "CampaignCreate":
+    def validate_campaign_fields(self) -> "CampaignCreate":
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("Campaign end date cannot be before its start date.")
+        if self.budget_amount is not None and self.budget_currency is None:
+            raise ValueError("A currency is required when a campaign budget is set.")
+        if self.budget_currency is not None:
+            currency = self.budget_currency.strip().upper()
+            if not re.fullmatch(r"[A-Z]{3}", currency):
+                raise ValueError("Enter a three-letter currency code.")
+            self.budget_currency = currency
         return self
 
 
@@ -318,6 +329,8 @@ class CampaignUpdate(BaseModel):
     campaign_type: CampaignType | None = None
     status: CampaignStatus | None = None
     objective: str | None = Field(default=None, max_length=5000)
+    budget_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    budget_currency: str | None = Field(default=None, min_length=3, max_length=3)
     start_date: date | None = None
     end_date: date | None = None
 
@@ -333,6 +346,10 @@ class CampaignUpdate(BaseModel):
             raise ValueError("Campaign status cannot be cleared.")
         if "campaign_type" in self.model_fields_set and self.campaign_type is None:
             raise ValueError("Campaign type cannot be cleared.")
+        if "budget_currency" in self.model_fields_set and self.budget_currency is not None:
+            self.budget_currency = self.budget_currency.strip().upper()
+            if not re.fullmatch(r"[A-Z]{3}", self.budget_currency):
+                raise ValueError("Enter a three-letter currency code.")
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("Campaign end date cannot be before its start date.")
         return self
@@ -350,8 +367,9 @@ class CampaignRead(BaseModel):
     campaign_type: CampaignType
     status: CampaignStatus
     objective: str | None
+    budget_amount: Decimal | None
+    budget_currency: str | None
     start_date: date | None
-    end_date: date | None
     created_by_id: UUID
     created_at: datetime
     updated_at: datetime
@@ -445,3 +463,64 @@ class DeliverableReviewRead(BaseModel):
     decision: DeliverableReviewDecision
     comment: str | None
     created_at: datetime
+
+
+
+class CampaignCostCreate(BaseModel):
+    entry_type: CampaignCostType
+    category: str = Field(min_length=2, max_length=80)
+    amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+    currency: str = Field(min_length=3, max_length=3)
+    description: str | None = Field(default=None, max_length=2000)
+    source_reference: str | None = Field(default=None, max_length=180)
+    incurred_on: date
+
+    @field_validator("category")
+    @classmethod
+    def normalise_category(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Cost category must contain at least two characters.")
+        return value
+
+    @field_validator("currency")
+    @classmethod
+    def normalise_currency(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", value):
+            raise ValueError("Enter a three-letter currency code.")
+        return value
+
+    @field_validator("source_reference")
+    @classmethod
+    def normalise_reference(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class CampaignCostRead(BaseModel):
+    id: UUID
+    campaign_id: UUID
+    entry_type: CampaignCostType
+    category: str
+    amount: Decimal
+    currency: str
+    description: str | None
+    source_reference: str | None
+    incurred_on: date
+    created_by_id: UUID
+    created_by_name: str
+    created_at: datetime
+
+
+class CampaignFinancialSummary(BaseModel):
+    campaign_id: UUID
+    budget_amount: Decimal | None
+    currency: str | None
+    total_charges: Decimal
+    total_credits: Decimal
+    net_spend: Decimal
+    remaining_budget: Decimal | None
+    entry_count: int
