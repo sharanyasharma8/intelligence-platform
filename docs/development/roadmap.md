@@ -78,15 +78,17 @@ Tasks:
 
 ### Current implementation status
 
-The active employee-workspace branch now includes an initial persisted client and brand model, campaign records with lifecycle stages and date validation, and a required link from each campaign to a project workspace. Client/brand and campaign APIs enforce organisation boundaries, and campaign visibility follows project membership. The frontend has client/brand management plus campaign list and detail/status screens.
+The active employee-workspace branch now includes persisted client and brand records, campaign records linked to project workspaces, and tenant-aware read and write permissions. The frontend provides client/brand management, campaign listing and campaign detail screens.
 
-Phase 2 remains **in progress**. Contacts and communication preferences, deliverables, approval workflows, budget and cost records, campaign metric contracts, data provenance and reconciliation are not yet implemented. The current campaign activity events are recorded in the linked project timeline; organisation-wide client/account audit history is still outstanding.
+The campaign workflow now includes deliverable records with an assigned project-member owner, format, quantity and due date. Assigned employees can start and submit work. Project owners and editors can approve a submission or request changes with a required comment. Each review is retained with reviewer identity, decision, comment and timestamp. Self-approval is blocked, and the project activity feed records creation, submission and review decisions.
+
+Phase 2 remains **in progress**. Client contacts and communication preferences, budgets and cost records, campaign metric contracts, source provenance and reconciled reporting are not yet implemented. Activity history remains project-scoped; organisation-wide client/account audit history is still outstanding.
 
 
 Tasks:
 - Add client, brand and contact records.
 - Add campaigns, campaign/project linkage and campaign stages.
-- Add deliverables, owners, approvals and due dates.
+- Extend deliverables with client-facing review/approval policies, attachments and versioned submissions.
 - Add budget and campaign cost records with currency.
 - Build client and campaign workspaces.
 - Define campaign metric contracts and data provenance.
