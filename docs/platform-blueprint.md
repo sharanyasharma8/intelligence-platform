@@ -449,6 +449,10 @@ A milestone is complete only when its working workflow, tests, permissions and o
 - Review history records the reviewer, decision, optional comment and timestamp. Change requests require a comment, approved/submitted items are frozen from metadata edits, and self-approval is blocked.
 - Deliverable creation, start, submission and review decisions are recorded in project activity; review history is available through a project-scoped API.
 - Campaign detail UI supports deliverable creation/assignment, employee submission, approval/change requests and review-history inspection.
+- Campaign budgets use fixed-precision decimal persistence and an explicit currency code.
+- An append-only campaign cost/credit ledger records positive decimal amounts, currency, category, incurred date, optional source reference and creator.
+- The API derives charges, credits, net spend and remaining budget. If a currency is not set, the first cost entry establishes it; later currency changes are blocked.
+- Campaign detail UI provides budget editing, cost/credit entry and a source-linked ledger. No foreign-exchange conversion is performed.
 - Client and campaign read scopes enforced by the API; non-administrative campaign access follows project membership.
 - CI coverage for backend lint/tests, frontend typecheck/build and Docker Compose startup/readiness integration.
 
@@ -457,7 +461,7 @@ The client/campaign slice is a first Phase 2 baseline, not the completed campaig
 ### Planned, not yet implemented
 
 - Client contacts, account ownership, communication preferences and consent/approved-channel records.
-- Client contacts and communication preferences, campaign budget/cost records, performance metric contracts and client-ready reporting.
+- Client contacts and communication preferences, performance metric contracts and client-ready reporting.
 - Secure document storage, OCR/VLM extraction and human review.
 - Historical campaign/creator data ingestion, entity resolution and quality reporting.
 - Mail and calendar provider integrations, background workers and durable automation.
