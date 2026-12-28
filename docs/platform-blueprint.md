@@ -461,7 +461,7 @@ The client/campaign slice is a first Phase 2 baseline, not the completed campaig
 ### Planned, not yet implemented
 
 - Client contacts, account ownership, communication preferences and consent/approved-channel records.
-- Client contacts and communication preferences, performance metric contracts and client-ready reporting.
+- Performance metric contracts, source provenance and client-ready reporting.
 - Secure document storage, OCR/VLM extraction and human review.
 - Historical campaign/creator data ingestion, entity resolution and quality reporting.
 - Mail and calendar provider integrations, background workers and durable automation.
