@@ -136,10 +136,14 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - Immutable-by-API review history stores reviewer, decision, comment and timestamp. Self-approval is blocked, and submitted/approved deliverables cannot be edited.
 - Deliverable creation, updates, submissions and review decisions appear in the linked project activity timeline.
 - Frontend client/brand management, campaign listing, campaign detail, deliverable assignment, submission, review actions and approval history.
+- Campaign budgets use fixed-precision decimal amounts with an explicit three-letter currency.
+- An append-only campaign ledger records charges and credits with category, incurred date, optional invoice/source reference and creator.
+- The API calculates charges, credits, net spend and remaining budget from ledger entries. Campaign currency is locked after the first cost entry; no foreign-exchange conversion is applied.
+- Campaign detail includes a budget editor, cost/credit entry form and cost ledger.
 
-These features are under active development in open draft PRs and are not merged into `main`. Phase 2 remains in progress: client contacts and communication preferences, budget/cost tracking, campaign metric contracts, source provenance and reconciled reporting remain outstanding. CI must pass on the latest head and the full permission and migration checks must be reviewed before this milestone is considered complete.
+These features are under active development in open draft PRs and are not merged into `main`. Phase 2 remains in progress: client contacts and communication preferences, campaign metric contracts, source provenance and reconciled reporting remain outstanding. CI must pass on the latest head and the full permission and migration checks must be reviewed before this milestone is considered complete.
 
-Not implemented yet: client contacts, budget and cost tracking, campaign metrics and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
+Not implemented yet: client contacts, campaign metrics and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
 
 ## Local development
 
