@@ -3,6 +3,7 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     JSON,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -321,6 +323,10 @@ class Campaign(Base):
             "start_date IS NULL OR end_date IS NULL OR end_date >= start_date",
             name="ck_campaigns_date_range",
         ),
+        CheckConstraint(
+            "budget_amount IS NULL OR (budget_amount >= 0 AND budget_currency IS NOT NULL)",
+            name="ck_campaigns_budget_currency",
+        ),
         Index("ix_campaigns_org_status", "organization_id", "status"),
         Index("ix_campaigns_project", "project_id"),
         Index("ix_campaigns_client", "client_id"),
@@ -345,6 +351,8 @@ class Campaign(Base):
         nullable=False,
     )
     objective: Mapped[str | None] = mapped_column(Text, nullable=True)
+    budget_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    budget_currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -443,6 +451,51 @@ class DeliverableReview(Base):
         nullable=False,
     )
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+
+class CampaignCostType(enum.StrEnum):
+    CHARGE = "charge"
+    CREDIT = "credit"
+
+
+class CampaignCost(Base):
+    __tablename__ = "campaign_costs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["campaign_id", "project_id", "organization_id"],
+            ["campaigns.id", "campaigns.project_id", "campaigns.organization_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["created_by_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("amount > 0", name="ck_campaign_costs_amount_positive"),
+        CheckConstraint("length(currency) = 3", name="ck_campaign_costs_currency_length"),
+        Index("ix_campaign_costs_campaign_date", "campaign_id", "incurred_on"),
+        Index("ix_campaign_costs_org_created", "organization_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    campaign_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    entry_type: Mapped[CampaignCostType] = mapped_column(
+        Enum(CampaignCostType, native_enum=False, length=12),
+        nullable=False,
+    )
+    category: Mapped[str] = mapped_column(String(80), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_reference: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    incurred_on: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
