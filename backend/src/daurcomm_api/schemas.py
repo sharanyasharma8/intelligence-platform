@@ -370,6 +370,7 @@ class CampaignRead(BaseModel):
     budget_amount: Decimal | None
     budget_currency: str | None
     start_date: date | None
+    end_date: date | None
     created_by_id: UUID
     created_at: datetime
     updated_at: datetime
