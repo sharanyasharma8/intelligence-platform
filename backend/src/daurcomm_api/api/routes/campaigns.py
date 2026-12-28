@@ -56,13 +56,20 @@ async def _campaign_read(session, campaign: Campaign) -> CampaignRead:
     )
 
 
-async def _get_campaign_for_user(session, user: User, campaign_id: UUID) -> Campaign:
-    campaign = await session.scalar(
-        select(Campaign).where(
-            Campaign.id == campaign_id,
-            Campaign.organization_id == user.organization_id,
-        )
+async def _get_campaign_for_user(
+    session,
+    user: User,
+    campaign_id: UUID,
+    *,
+    lock: bool = False,
+) -> Campaign:
+    statement = select(Campaign).where(
+        Campaign.id == campaign_id,
+        Campaign.organization_id == user.organization_id,
     )
+    if lock:
+        statement = statement.with_for_update()
+    campaign = await session.scalar(statement)
     if campaign is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     await get_accessible_project(session, user, campaign.project_id)
@@ -180,7 +187,12 @@ async def update_campaign(
     session: SessionDep,
     user: CurrentUser,
 ) -> CampaignRead:
-    campaign = await _get_campaign_for_user(session, user, campaign_id)
+    campaign = await _get_campaign_for_user(
+        session,
+        user,
+        campaign_id,
+        lock=True,
+    )
     _, project_role = await get_accessible_project(session, user, campaign.project_id)
     if not can_manage_project(user, project_role):
         raise HTTPException(status_code=403, detail="You cannot edit this campaign.")
