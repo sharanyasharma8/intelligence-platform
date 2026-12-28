@@ -342,3 +342,59 @@ async def test_deliverable_owner_cannot_approve_their_own_work(deliverable_clien
         json={"decision": "approved"},
     )
     assert denied.status_code == 403
+
+@pytest.mark.asyncio
+async def test_reassigning_deliverable_resets_workflow_state(deliverable_client):
+    client = deliverable_client["client"]
+    users = deliverable_client["users"]
+    manager_headers = await login(client, "manager@daurcomm.test", "Manager-password-123")
+    employee_headers = await login(client, "employee@daurcomm.test", "Employee-password-123")
+    campaign_id, project_id = await create_campaign(client, manager_headers)
+    await add_employee(client, manager_headers, project_id, users["employee"])
+
+    created = await client.post(
+        f"/api/v1/campaigns/{campaign_id}/deliverables",
+        headers=manager_headers,
+        json={
+            "title": "Creator story",
+            "deliverable_type": "story",
+            "owner_id": str(users["employee"]),
+        },
+    )
+    assert created.status_code == 201
+    deliverable_id = created.json()["id"]
+
+    started = await client.post(
+        f"/api/v1/deliverables/{deliverable_id}/start",
+        headers=employee_headers,
+    )
+    assert started.status_code == 200
+    assert started.json()["status"] == "in_progress"
+
+    reassigned = await client.patch(
+        f"/api/v1/deliverables/{deliverable_id}",
+        headers=manager_headers,
+        json={"owner_id": str(users["manager"])},
+    )
+    assert reassigned.status_code == 200
+    assert reassigned.json()["owner_id"] == str(users["manager"])
+    assert reassigned.json()["status"] == "planned"
+    assert reassigned.json()["submitted_at"] is None
+
+    old_owner_cannot_start = await client.post(
+        f"/api/v1/deliverables/{deliverable_id}/start",
+        headers=employee_headers,
+    )
+    assert old_owner_cannot_start.status_code == 403
+
+    activity = await client.get(
+        f"/api/v1/projects/{project_id}/activity",
+        headers=manager_headers,
+    )
+    reassignment_event = next(
+        event for event in activity.json()
+        if event["event_type"] == "deliverable.updated"
+    )
+    assert reassignment_event["details"]["status_from"] == "in_progress"
+    assert reassignment_event["details"]["status_to"] == "planned"
+
