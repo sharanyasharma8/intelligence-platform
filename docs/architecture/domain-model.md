@@ -1,6 +1,6 @@
 # Domain model and data contract direction
 
-This document separates the initial persisted schema from the wider target domain. The first client, brand and campaign tables are now implemented in the active development branch. Contacts, deliverables, finance, ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated.
+This document separates the initial persisted schema from the wider target domain. The first client, brand and campaign tables are now implemented in the active development branch. Client contacts, ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated. Campaign deliverables, reviews and the initial campaign finance ledger are implemented in the active development branch.
 
 ## Organisation and access
 
@@ -29,7 +29,7 @@ Use one organisation for the first release. Keep client data partitioned by expl
 | Task assignment | One or more assigned employees and assignment role |
 | Comment/activity | Discussion and auditable project updates |
 
-A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately. Deliverables are separate campaign outputs with one accountable owner. The assigned owner submits the work; a different project owner/editor records the review decision. Review history is retained instead of overwriting earlier decisions.
+A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately. Deliverables are separate campaign outputs with one accountable owner. The assigned owner submits the work; a different project owner/editor records the review decision. Review history is retained instead of overwriting earlier decisions. The campaign ledger uses one currency per campaign and does not perform FX conversion or formal accounting reconciliation.
 
 ## Campaign and creator management
 
@@ -45,7 +45,8 @@ A task can optionally reference a campaign or deliverable. Task assignment is ma
 | Deliverable (implemented baseline) | Campaign, project, active project-member owner, type/format, quantity, due date and workflow status |
 | Deliverable review (implemented baseline) | Reviewer, approved/changes-requested decision, comment and timestamp; append-only through the API |
 | Deliverable (target extension) | File versions, client approval stages, publication references and evidence attachments |
-| Campaign cost | Amount, currency, category, source and approval |
+| Campaign cost (implemented baseline) | Positive decimal amount, campaign currency, charge/credit type, category, incurred date, optional source reference and creator; no update/delete API |
+| Campaign cost (target extension) | Invoice attachment, approval routing, accounting export and external reconciliation |
 | Performance observation | Metric, value, unit, time period, source and attribution notes |
 
 Creator identity and platform accounts must be separate: one creator can have multiple channels and handles can change over time.
