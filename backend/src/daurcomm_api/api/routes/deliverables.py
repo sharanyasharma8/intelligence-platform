@@ -15,7 +15,6 @@ from daurcomm_api.models import (
     DeliverableStatus,
     ProjectRole,
     User,
-    UserRole,
 )
 from daurcomm_api.schemas import (
     DeliverableCreate,
@@ -27,6 +26,8 @@ from daurcomm_api.schemas import (
 from daurcomm_api.services import can_manage_project, get_accessible_project, verify_project_members
 
 router = APIRouter(tags=["deliverables"])
+
+
 async def _get_campaign(
     session: AsyncSession,
     user: User,
