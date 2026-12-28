@@ -35,8 +35,8 @@ A task can optionally reference a campaign or deliverable. Task assignment is ma
 
 | Concept | Key information |
 |---|---|
-| Campaign (implemented baseline) | Organisation, required client, optional brand owned by that client, required project workspace, creator, engagement type, objective, date range and lifecycle status |
-| Campaign (target extension) | Brief, budget, cost records, metric contracts and performance provenance |
+| Campaign (implemented baseline) | Organisation, required client, optional brand owned by that client, required project workspace, engagement type, objective, date range, lifecycle status, budget amount and ledger currency |
+| Campaign (target extension) | Brief, metric contracts and performance provenance |
 | Campaign requirement | Required field, value, source, status and validation |
 | Creator | Stable identity and known profile information |
 | Creator platform account | Platform, handle, canonical URL and verification date |
