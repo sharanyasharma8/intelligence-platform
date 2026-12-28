@@ -230,8 +230,13 @@ async def update_deliverable(
     if not actual_changes:
         return await _deliverable_read(session, deliverable)
 
+    previous_status = deliverable.status
+    owner_changed = "owner_id" in actual_changes
     for field, value in actual_changes.items():
         setattr(deliverable, field, value)
+    if owner_changed:
+        deliverable.status = DeliverableStatus.PLANNED
+        deliverable.submitted_at = None
 
     record_activity(
         session,
@@ -245,6 +250,14 @@ async def update_deliverable(
         details={
             "resource_label": deliverable.title,
             "changed_fields": sorted(actual_changes),
+            **(
+                {
+                    "status_from": previous_status.value,
+                    "status_to": deliverable.status.value,
+                }
+                if owner_changed
+                else {}
+            ),
         },
     )
     await session.commit()
