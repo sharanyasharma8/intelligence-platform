@@ -448,3 +448,31 @@ button:focus-visible { outline: 3px solid #8bcbb6; outline-offset: 2px; }
   .deliverable-review-entry { grid-template-columns: 1fr; }
   .deliverable-review-entry p { grid-column: 1; }
 }
+
+
+/* Campaign budget and source cost ledger */
+.campaign-finance-panel { margin-top: 16px; }
+.campaign-finance-summary { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 9px; margin: 2px 0 16px; }
+.finance-metric { min-width: 0; display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid #edf0f1; border-radius: 8px; background: #fbfcfc; }
+.finance-metric span { color: #8a95a0; font-size: 9px; }
+.finance-metric strong { color: #354354; font-size: 12px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.campaign-budget-form,.campaign-cost-form { padding: 15px; margin: 14px 0; border: 1px solid #e9efeb; border-radius: 9px; background: #fafcfb; }
+.panel-subheading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+.panel-subheading strong { color: #465363; font-size: 10px; }
+.panel-subheading span { color: #8a95a0; font-size: 9px; }
+.campaign-cost-ledger { margin-top: 15px; }
+.campaign-cost-list { display: flex; flex-direction: column; }
+.campaign-cost-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 3px; border-top: 1px solid #f0f1f3; }
+.campaign-cost-item-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.campaign-cost-item-main > strong { color: #3e4b5a; font-size: 10px; text-transform: capitalize; }
+.campaign-cost-item-main > span { color: #88939f; font-size: 9px; }
+.campaign-cost-item-main p { margin: 2px 0; color: #687687; font-size: 10px; line-height: 1.45; }
+.campaign-cost-item-main small { color: #9aa3ad; font-size: 8px; overflow-wrap: anywhere; }
+.campaign-cost-item > strong { flex: 0 0 auto; font-size: 10px; font-variant-numeric: tabular-nums; }
+.cost-charge { color: #9c6e55; }
+.cost-credit { color: #46816b; }
+@media (max-width: 1050px) { .campaign-finance-summary { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 560px) {
+  .campaign-finance-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .campaign-cost-item { flex-direction: column; gap: 7px; }
+}
