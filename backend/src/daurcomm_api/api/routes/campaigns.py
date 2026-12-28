@@ -10,6 +10,7 @@ from daurcomm_api.dependencies import CurrentUser, SessionDep, require_roles
 from daurcomm_api.models import (
     Brand,
     Campaign,
+    CampaignCost,
     CampaignStatus,
     Client,
     Project,
@@ -45,6 +46,8 @@ async def _campaign_read(session, campaign: Campaign) -> CampaignRead:
         campaign_type=campaign.campaign_type,
         status=campaign.status,
         objective=campaign.objective,
+        budget_amount=campaign.budget_amount,
+        budget_currency=campaign.budget_currency,
         start_date=campaign.start_date,
         end_date=campaign.end_date,
         created_by_id=campaign.created_by_id,
@@ -129,6 +132,8 @@ async def create_campaign(
         campaign_type=payload.campaign_type,
         status=CampaignStatus.DRAFT,
         objective=payload.objective,
+        budget_amount=payload.budget_amount,
+        budget_currency=payload.budget_currency,
         start_date=payload.start_date,
         end_date=payload.end_date,
     )
@@ -185,6 +190,26 @@ async def update_campaign(
         raise HTTPException(status_code=422, detail="Provide at least one field to update.")
     if "brand_id" in changes:
         await _verify_brand(session, user, campaign.client_id, changes["brand_id"])
+
+    new_budget_amount = changes.get("budget_amount", campaign.budget_amount)
+    new_budget_currency = changes.get("budget_currency", campaign.budget_currency)
+    if new_budget_amount is not None and new_budget_currency is None:
+        raise HTTPException(
+            status_code=422,
+            detail="A currency is required when a campaign budget is set.",
+        )
+    if (
+        "budget_currency" in changes
+        and new_budget_currency != campaign.budget_currency
+    ):
+        existing_cost = await session.scalar(
+            select(CampaignCost.id).where(CampaignCost.campaign_id == campaign.id).limit(1)
+        )
+        if existing_cost is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Campaign currency cannot change after cost entries exist.",
+            )
 
     new_start = changes.get("start_date", campaign.start_date)
     new_end = changes.get("end_date", campaign.end_date)
