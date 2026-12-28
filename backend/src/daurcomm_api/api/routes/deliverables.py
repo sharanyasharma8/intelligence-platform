@@ -1,13 +1,12 @@
 from datetime import UTC, datetime
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from daurcomm_api.audit import record_activity
-from daurcomm_api.dependencies import CurrentUser, SessionDep, require_roles
+from daurcomm_api.dependencies import CurrentUser, SessionDep
 from daurcomm_api.models import (
     Campaign,
     Deliverable,
@@ -28,12 +27,6 @@ from daurcomm_api.schemas import (
 from daurcomm_api.services import can_manage_project, get_accessible_project, verify_project_members
 
 router = APIRouter(tags=["deliverables"])
-ManagerOrAdmin = Annotated[
-    User,
-    Depends(require_roles(UserRole.ADMIN.value, UserRole.MANAGER.value)),
-]
-
-
 async def _get_campaign(
     session: AsyncSession,
     user: User,
@@ -147,7 +140,6 @@ async def create_campaign_deliverable(
     payload: DeliverableCreate,
     session: SessionDep,
     user: CurrentUser,
-    _: ManagerOrAdmin,
 ) -> DeliverableRead:
     campaign = await _get_campaign(session, user, campaign_id)
     _, project_role = await get_accessible_project(session, user, campaign.project_id)
