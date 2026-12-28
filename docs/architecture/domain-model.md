@@ -29,20 +29,22 @@ Use one organisation for the first release. Keep client data partitioned by expl
 | Task assignment | One or more assigned employees and assignment role |
 | Comment/activity | Discussion and auditable project updates |
 
-A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately.
+A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately. Deliverables are separate campaign outputs with one accountable owner. The assigned owner submits the work; a different project owner/editor records the review decision. Review history is retained instead of overwriting earlier decisions.
 
 ## Campaign and creator management
 
 | Concept | Key information |
 |---|---|
 | Campaign (implemented baseline) | Organisation, required client, optional brand owned by that client, required project workspace, creator, engagement type, objective, date range and lifecycle status |
-| Campaign (target extension) | Brief, budget, cost records, metric contracts, approvals and performance provenance |
+| Campaign (target extension) | Brief, budget, cost records, metric contracts and performance provenance |
 | Campaign requirement | Required field, value, source, status and validation |
 | Creator | Stable identity and known profile information |
 | Creator platform account | Platform, handle, canonical URL and verification date |
 | Creator snapshot | Timestamped follower/audience/engagement observations and source |
 | Campaign participation | Campaign/creator link, shortlist/selected status, fee and terms |
-| Deliverable | Format, quantity, due date, approval and publication state |
+| Deliverable (implemented baseline) | Campaign, project, active project-member owner, type/format, quantity, due date and workflow status |
+| Deliverable review (implemented baseline) | Reviewer, approved/changes-requested decision, comment and timestamp; append-only through the API |
+| Deliverable (target extension) | File versions, client approval stages, publication references and evidence attachments |
 | Campaign cost | Amount, currency, category, source and approval |
 | Performance observation | Metric, value, unit, time period, source and attribution notes |
 
