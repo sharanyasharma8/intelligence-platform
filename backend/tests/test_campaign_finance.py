@@ -259,7 +259,13 @@ async def test_finance_records_require_project_management_access(finance_client)
     manager_headers = await login(client, "manager@daurcomm.test", "Manager-password-123")
     employee_headers = await login(client, "employee@daurcomm.test", "Employee-password-123")
     outsider_headers = await login(client, "outsider@daurcomm.test", "Outsider-password-123")
-    campaign_id, _ = await prepare_campaign(client, manager_headers)
+    campaign_id, project_id = await prepare_campaign(client, manager_headers)
+    membership = await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=manager_headers,
+        json={"user_id": str(finance_client["ids"]["employee"]), "role": "member"},
+    )
+    assert membership.status_code == 201
 
     denied_write = await client.post(
         f"/api/v1/campaigns/{campaign_id}/costs",
