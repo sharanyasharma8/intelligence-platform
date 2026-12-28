@@ -135,6 +135,7 @@ async def create_campaign_cost(
         incurred_on=payload.incurred_on,
     )
     session.add(cost)
+    await session.flush()
     record_activity(
         session,
         organization_id=user.organization_id,
