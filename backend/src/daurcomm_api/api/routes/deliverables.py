@@ -145,7 +145,10 @@ async def create_campaign_deliverable(
     campaign = await _get_campaign(session, user, campaign_id)
     _, project_role = await get_accessible_project(session, user, campaign.project_id)
     if not can_manage_project(user, project_role):
-        raise HTTPException(status_code=403, detail="You cannot manage deliverables in this project.")
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot manage deliverables in this project.",
+        )
     await verify_project_members(session, campaign.project_id, [payload.owner_id])
 
     deliverable = Deliverable(
@@ -257,12 +260,18 @@ async def start_deliverable_work(
 ) -> DeliverableRead:
     deliverable, _ = await _get_deliverable(session, user, deliverable_id)
     if deliverable.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Only the assigned employee can start this work.")
+        raise HTTPException(
+            status_code=403,
+            detail="Only the assigned employee can start this work.",
+        )
     if deliverable.status not in {
         DeliverableStatus.PLANNED,
         DeliverableStatus.CHANGES_REQUESTED,
     }:
-        raise HTTPException(status_code=409, detail="This deliverable cannot be started in its current state.")
+        raise HTTPException(
+            status_code=409,
+            detail="This deliverable cannot be started in its current state.",
+        )
 
     deliverable.status = DeliverableStatus.IN_PROGRESS
     record_activity(
@@ -289,7 +298,10 @@ async def submit_deliverable(
 ) -> DeliverableRead:
     deliverable, _ = await _get_deliverable(session, user, deliverable_id)
     if deliverable.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Only the assigned employee can submit this work.")
+        raise HTTPException(
+            status_code=403,
+            detail="Only the assigned employee can submit this work.",
+        )
     if deliverable.status != DeliverableStatus.IN_PROGRESS:
         raise HTTPException(
             status_code=409,
@@ -348,9 +360,15 @@ async def review_deliverable(
 ) -> DeliverableReviewRead:
     deliverable, project_role = await _get_deliverable(session, user, deliverable_id)
     if not can_manage_project(user, project_role):
-        raise HTTPException(status_code=403, detail="Only project owners or editors can review deliverables.")
+        raise HTTPException(
+            status_code=403,
+            detail="Only project owners or editors can review deliverables.",
+        )
     if deliverable.owner_id == user.id:
-        raise HTTPException(status_code=403, detail="Employees cannot approve their own deliverables.")
+        raise HTTPException(
+            status_code=403,
+            detail="Employees cannot approve their own deliverables.",
+        )
     if deliverable.status != DeliverableStatus.SUBMITTED:
         raise HTTPException(status_code=409, detail="Only submitted deliverables can be reviewed.")
 
