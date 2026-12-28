@@ -130,11 +130,16 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - Required campaign-to-client and campaign-to-project links, with an optional brand that must belong to the selected client.
 - Database constraints that keep campaign, client, brand and project relationships within the same organisation.
 - Non-admin campaign reads require membership in the linked project. Employee client/brand reads are limited to accounts linked to campaigns in accessible projects; managers and administrators can view and manage client/brand accounts organisation-wide.
-- Frontend client/brand management, campaign listing and campaign detail/status screens connected to the API.
+- Campaign deliverables with owner, format, quantity, due date and project-scoped access.
+- Controlled deliverable lifecycle: planned, in progress, submitted, changes requested and approved.
+- Assigned employees can start and submit their own deliverables. Project owners/editors can review submitted work, request changes with a required explanation or approve it.
+- Immutable-by-API review history stores reviewer, decision, comment and timestamp. Self-approval is blocked, and submitted/approved deliverables cannot be edited.
+- Deliverable creation, updates, submissions and review decisions appear in the linked project activity timeline.
+- Frontend client/brand management, campaign listing, campaign detail, deliverable assignment, submission, review actions and approval history.
 
-These features are under active development in open draft PRs and are not merged into `main`. The client/campaign slice does not yet complete Phase 2: contact management, deliverables and approvals, budgets and costs, and campaign measurement contracts remain outstanding. CI must pass on the latest head and the full permission and migration checks must be reviewed before this milestone is considered complete.
+These features are under active development in open draft PRs and are not merged into `main`. Phase 2 remains in progress: client contacts and communication preferences, budget/cost tracking, campaign metric contracts, source provenance and reconciled reporting remain outstanding. CI must pass on the latest head and the full permission and migration checks must be reviewed before this milestone is considered complete.
 
-Not implemented yet: brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
+Not implemented yet: client contacts, budget and cost tracking, campaign metrics and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
 
 ## Local development
 
