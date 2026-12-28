@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from daurcomm_api.models import (
     CampaignStatus,
     CampaignType,
+    DeliverableReviewDecision,
+    DeliverableStatus,
     ProjectRole,
     ProjectStatus,
     TaskPriority,
@@ -353,3 +355,93 @@ class CampaignRead(BaseModel):
     created_by_id: UUID
     created_at: datetime
     updated_at: datetime
+
+
+
+class DeliverableCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=220)
+    description: str | None = Field(default=None, max_length=5000)
+    deliverable_type: str = Field(min_length=2, max_length=80)
+    quantity: int = Field(default=1, ge=1, le=1000)
+    due_date: date | None = None
+    owner_id: UUID
+
+    @field_validator("title", "deliverable_type")
+    @classmethod
+    def normalise_text(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("This field must contain at least two characters.")
+        return value
+
+
+class DeliverableUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=220)
+    description: str | None = Field(default=None, max_length=5000)
+    deliverable_type: str | None = Field(default=None, min_length=2, max_length=80)
+    quantity: int | None = Field(default=None, ge=1, le=1000)
+    due_date: date | None = None
+    owner_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self) -> "DeliverableUpdate":
+        for field in ("title", "deliverable_type", "quantity", "owner_id"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field.replace('_', ' ').capitalize()} cannot be cleared.")
+        if self.title is not None:
+            self.title = self.title.strip()
+            if len(self.title) < 2:
+                raise ValueError("Deliverable title must contain at least two characters.")
+        if self.deliverable_type is not None:
+            self.deliverable_type = self.deliverable_type.strip()
+            if len(self.deliverable_type) < 2:
+                raise ValueError("Deliverable type must contain at least two characters.")
+        return self
+
+
+class DeliverableRead(BaseModel):
+    id: UUID
+    campaign_id: UUID
+    project_id: UUID
+    owner_id: UUID
+    owner_name: str
+    owner_email: str
+    created_by_id: UUID
+    title: str
+    description: str | None
+    deliverable_type: str
+    quantity: int
+    due_date: date | None
+    status: DeliverableStatus
+    submitted_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class DeliverableReviewCreate(BaseModel):
+    decision: DeliverableReviewDecision
+    comment: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("comment")
+    @classmethod
+    def normalise_comment(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def require_change_request_comment(self) -> "DeliverableReviewCreate":
+        if self.decision == DeliverableReviewDecision.CHANGES_REQUESTED and not self.comment:
+            raise ValueError("Add a comment explaining the changes required.")
+        return self
+
+
+class DeliverableReviewRead(BaseModel):
+    id: UUID
+    deliverable_id: UUID
+    reviewer_id: UUID
+    reviewer_name: str
+    decision: DeliverableReviewDecision
+    comment: str | None
+    created_at: datetime
