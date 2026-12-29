@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from daurcomm_api.models import (
     CampaignCostType,
+    CommunicationChannel,
     CampaignStatus,
     CampaignType,
     DeliverableReviewDecision,
@@ -264,6 +265,147 @@ class ClientRead(APIModel):
     industry: str | None
     website: str | None
     created_at: datetime
+
+
+class ClientContactCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=180)
+    job_title: str | None = Field(default=None, max_length=120)
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=40)
+    preferred_channel: CommunicationChannel = CommunicationChannel.NO_PREFERENCE
+    preferred_language: str | None = Field(default=None, max_length=80)
+    notes: str | None = Field(default=None, max_length=2000)
+    is_primary: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def normalise_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Contact name must contain at least two characters.")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip().lower()
+        if not value:
+            return None
+        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", value):
+            raise ValueError("Enter a valid email address.")
+        return value
+
+    @field_validator("phone")
+    @classmethod
+    def normalise_phone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = re.sub(r"\\s+", " ", value.strip())
+        return value or None
+
+    @field_validator("job_title", "preferred_language")
+    @classmethod
+    def normalise_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("notes")
+    @classmethod
+    def normalise_notes(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def validate_preferred_channel(self) -> "ClientContactCreate":
+        if not self.email and not self.phone:
+            raise ValueError("Add an email address or phone number.")
+        if self.preferred_channel == CommunicationChannel.EMAIL and not self.email:
+            raise ValueError("An email address is required for the email preference.")
+        if self.preferred_channel in {CommunicationChannel.PHONE, CommunicationChannel.WHATSAPP} and not self.phone:
+            raise ValueError("A phone number is required for this preference.")
+        return self
+
+
+class ClientContactUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=180)
+    job_title: str | None = Field(default=None, max_length=120)
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=40)
+    preferred_channel: CommunicationChannel | None = None
+    preferred_language: str | None = Field(default=None, max_length=80)
+    notes: str | None = Field(default=None, max_length=2000)
+    is_primary: bool | None = None
+    is_active: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def normalise_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Contact name must contain at least two characters.")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def normalise_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip().lower()
+        if not value:
+            return None
+        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", value):
+            raise ValueError("Enter a valid email address.")
+        return value
+
+    @field_validator("phone")
+    @classmethod
+    def normalise_phone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = re.sub(r"\\s+", " ", value.strip())
+        return value or None
+
+    @field_validator("job_title", "preferred_language")
+    @classmethod
+    def normalise_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @field_validator("notes")
+    @classmethod
+    def normalise_notes(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class ClientContactRead(APIModel):
+    id: UUID
+    client_id: UUID
+    name: str
+    job_title: str | None
+    email: str | None
+    phone: str | None
+    preferred_channel: CommunicationChannel
+    preferred_language: str | None
+    notes: str | None
+    is_primary: bool
+    is_active: bool
+    created_by_id: UUID
+    updated_by_id: UUID | None
+    created_at: datetime
+    updated_at: datetime
 
 
 class BrandCreate(BaseModel):
