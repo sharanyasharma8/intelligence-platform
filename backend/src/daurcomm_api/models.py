@@ -306,7 +306,10 @@ class ClientContact(Base):
             name="fk_client_contacts_updated_by_org",
             ondelete="RESTRICT",
         ),
-        CheckConstraint("email IS NOT NULL OR phone IS NOT NULL", name="ck_client_contacts_contact_method"),
+        CheckConstraint(
+            "email IS NOT NULL OR phone IS NOT NULL",
+            name="ck_client_contacts_contact_method",
+        ),
         CheckConstraint(
             "preferred_channel IN ('email', 'phone', 'whatsapp', 'no_preference')",
             name="ck_client_contacts_preferred_channel",
