@@ -67,7 +67,7 @@ From this directory:
     python scripts/validate_dataset.py examples/synthetic_dataset.jsonl --write-splits examples/synthetic_dataset.split.jsonl
     python scripts/evaluate_predictions.py examples/synthetic_dataset.jsonl examples/synthetic_predictions.jsonl
 
-The sample data is synthetic and only proves that the local schema, split and metric code runs. It is not a model benchmark.
+The two-row sample is intentionally too small for a meaningful train/validation/test partition and is not suitable for model training. It only demonstrates the JSONL contract and local evaluator. Use a larger reviewed dataset with enough independent campaign groups before running the training script.
 
 ## Optional LoRA / QLoRA training
 
