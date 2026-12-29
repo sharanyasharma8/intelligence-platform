@@ -499,3 +499,22 @@ button:focus-visible { outline: 3px solid #8bcbb6; outline-offset: 2px; }
   .client-contact-row { flex-direction: column; }
   .client-contact-actions { justify-content: flex-start; }
 }
+
+
+/* Campaign metric contracts and source evidence */
+.campaign-metrics-panel { margin-top: 16px; }
+.campaign-metric-form { padding: 15px; margin: 12px 0 15px; border: 1px solid #e9efeb; border-radius: 9px; background: #fafcfb; }
+.campaign-metric-ledger { margin-top: 16px; }
+.campaign-metric-list { display: flex; flex-direction: column; }
+.campaign-metric-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 13px 3px; border-top: 1px solid #f0f1f3; }
+.campaign-metric-item-main { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.campaign-metric-item-main > span,.campaign-metric-item-main > small { color: #89939e; font-size: 9px; overflow-wrap: anywhere; }
+.campaign-metric-item-main p { margin: 2px 0 0; color: #71808b; font-size: 9px; line-height: 1.45; white-space: pre-wrap; }
+.campaign-metric-item-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campaign-metric-item-heading strong { color: #3e4b5a; font-size: 10px; }
+.campaign-metric-item-heading span { color: #62806f; font-size: 8px; font-weight: 800; }
+.campaign-metric-item-main > small:first-of-type { color: #657889; }
+.campaign-metric-value { flex: 0 0 auto; color: #354354; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .campaign-metric-item { flex-direction: column; gap: 7px; }
+}
