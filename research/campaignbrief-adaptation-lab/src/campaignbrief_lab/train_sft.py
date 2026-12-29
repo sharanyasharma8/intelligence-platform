@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from campaignbrief_lab.dataset import load_jsonl
+from campaignbrief_lab.dataset import load_jsonl, validate_split_disjoint
 
 
 def _training_prompt(brief_text: str) -> str:
@@ -38,12 +38,11 @@ class _TokenizedDataset:
             target_ids = tokenizer(target_text, add_special_tokens=False)["input_ids"]
             if tokenizer.eos_token_id is not None:
                 target_ids = target_ids + [tokenizer.eos_token_id]
-            if len(target_ids) >= max_length:
+            if len(prompt_ids) + len(target_ids) > max_length:
                 raise ValueError(
-                    f"target output for {row['record_id']} exceeds max sequence length"
+                    f"example {row['record_id']} exceeds max sequence length; "
+                    "increase --max-length or curate a shorter brief"
                 )
-            prompt_limit = max_length - len(target_ids)
-            prompt_ids = prompt_ids[-prompt_limit:]
             input_ids = prompt_ids + target_ids
             labels = ([-100] * len(prompt_ids)) + target_ids
             self.items.append(
@@ -94,8 +93,7 @@ def train(args: argparse.Namespace) -> None:
     validation_rows = [row for row in records if row.get("split") == "validation"]
     if not train_rows or not validation_rows:
         raise ValueError("dataset must include non-empty train and validation splits")
-    if any(row.get("split") == "test" for row in train_rows + validation_rows):
-        raise ValueError("test rows must never be supplied to training")
+    validate_split_disjoint(records)
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name, trust_remote_code=False)
     if tokenizer.pad_token is None:
