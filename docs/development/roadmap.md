@@ -82,13 +82,15 @@ The active employee-workspace branch now includes persisted client and brand rec
 
 The campaign workflow now includes deliverable records with an assigned project-member owner, format, quantity and due date. Assigned employees can start and submit work. Project owners and editors can approve a submission or request changes with a required comment. Each review is retained with reviewer identity, decision, comment and timestamp. Self-approval is blocked, and the project activity feed records creation, submission and review decisions.
 
+Client contact records are now persisted beneath client accounts. Managers and administrators can add, update, deactivate and reactivate contacts, record preferred channel and language, and designate one active primary contact. Employees can read active contacts only when their project membership makes the client visible. The preference field is not consent or permission to send messages.
+
 Campaign financials now include fixed-precision budget amounts and an append-only cost/credit ledger. Each entry records amount, currency, category, incurred date and optional invoice/source reference. Charges, credits, net spend and remaining budget are calculated by the API. A campaign uses one ledger currency, locked after the first entry; no foreign-exchange conversion is performed.
 
-Phase 2 remains **in progress**. Client contacts and communication preferences, campaign metric contracts, source provenance and reconciled reporting are not yet implemented. The ledger is an operational campaign tracker, not a replacement for formal accounting or invoicing. Activity history remains project-scoped; organisation-wide client/account audit history is still outstanding.
+Phase 2 remains **in progress**. Campaign metric contracts, source provenance and reconciled reporting are not yet implemented. The ledger is an operational campaign tracker, not a replacement for formal accounting or invoicing. Activity history remains project-scoped; organisation-wide client/account audit history is still outstanding.
 
 
 Tasks:
-- Add client, brand and contact records.
+- Add client, brand and contact records. The contact directory and preference fields are implemented in the current branch.
 - Add campaigns, campaign/project linkage and campaign stages.
 - Extend deliverables with client-facing review/approval policies, attachments and versioned submissions.
 - Add campaign metric contracts and reconciled performance reporting.
