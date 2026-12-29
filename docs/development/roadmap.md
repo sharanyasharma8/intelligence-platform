@@ -86,16 +86,17 @@ Client contact records are now persisted beneath client accounts. Managers and a
 
 Campaign financials now include fixed-precision budget amounts and an append-only cost/credit ledger. Each entry records amount, currency, category, incurred date and optional invoice/source reference. Charges, credits, net spend and remaining budget are calculated by the API. A campaign uses one ledger currency, locked after the first entry; no foreign-exchange conversion is performed.
 
-Phase 2 remains **in progress**. Campaign metric contracts, source provenance and reconciled reporting are not yet implemented. The ledger is an operational campaign tracker, not a replacement for formal accounting or invoicing. Activity history remains project-scoped; organisation-wide client/account audit history is still outstanding.
+Phase 2 remains **in progress**. Versioned campaign metric definitions and source-linked observations are implemented as a baseline. Reconciled performance reporting, cross-platform aggregation, historical import provenance and formal metric QA remain outstanding. The ledger is an operational campaign tracker, not a replacement for formal accounting or invoicing. Activity history remains project-scoped; organisation-wide client/account audit history is still outstanding.
 
 
 Tasks:
 - Add client, brand and contact records. The contact directory and preference fields are implemented in the current branch.
 - Add campaigns, campaign/project linkage and campaign stages.
 - Extend deliverables with client-facing review/approval policies, attachments and versioned submissions.
-- Add campaign metric contracts and reconciled performance reporting.
+- Add versioned metric definitions and source-linked campaign observations. (Implemented baseline.)
+- Build reconciled performance reporting and controlled campaign-level KPI summaries.
 - Build client and campaign workspaces.
-- Define campaign metric contracts and data provenance.
+- Store metric formula/unit versions alongside source references, coverage periods and attribution notes. (Implemented baseline.)
 
 **Exit criteria:**
 - A manager can create a client and brand.
