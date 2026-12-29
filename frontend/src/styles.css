@@ -476,3 +476,26 @@ button:focus-visible { outline: 3px solid #8bcbb6; outline-offset: 2px; }
   .campaign-finance-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .campaign-cost-item { flex-direction: column; gap: 7px; }
 }
+
+
+/* Client contact directory */
+.client-contacts-panel { margin-top: 16px; }
+.client-contact-form { padding: 15px; margin: 12px 0 15px; border: 1px solid #e9efeb; border-radius: 9px; background: #fafcfb; }
+.contact-checkbox,.contact-inactive-toggle { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 7px !important; color: #718078 !important; font-size: 9px !important; font-weight: 600 !important; }
+.contact-checkbox input,.contact-inactive-toggle input { width: auto !important; min-width: 0 !important; margin: 0; accent-color: #4c8a72; }
+.client-contact-list { display: flex; flex-direction: column; }
+.client-contact-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 13px 2px; border-top: 1px solid #f0f1f3; }
+.client-contact-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.client-contact-copy > small { display: inline-flex; align-items: center; gap: 5px; color: #89939e; font-size: 9px; }
+.client-contact-name { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.client-contact-name > strong { color: #394657; font-size: 10px; }
+.client-contact-name > span { display: inline-flex; align-items: center; gap: 4px; color: #49826c; font-size: 8px; font-weight: 800; }
+.client-contact-name > .inactive-contact-label { color: #9b7777; }
+.client-contact-details { display: flex; flex-wrap: wrap; gap: 10px; }
+.client-contact-details span { display: inline-flex; align-items: center; gap: 5px; color: #6f7e8a; font-size: 9px; overflow-wrap: anywhere; }
+.client-contact-copy p { margin: 2px 0 0; color: #75818d; font-size: 9px; line-height: 1.45; white-space: pre-wrap; }
+.client-contact-actions { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+@media (max-width: 560px) {
+  .client-contact-row { flex-direction: column; }
+  .client-contact-actions { justify-content: flex-start; }
+}
