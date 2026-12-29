@@ -16,7 +16,7 @@ def _normalise(value: Any) -> Any:
     if value is None:
         return None
     if isinstance(value, list):
-        return sorted({_normalise(item) for item in value})
+        return sorted(_normalise(item) for item in value)
     if isinstance(value, str):
         return re.sub(r"\s+", " ", value.strip().casefold())
     if isinstance(value, (int, float, Decimal)):
@@ -32,7 +32,7 @@ def _normalise(value: Any) -> Any:
 def _set_metrics(expected: list[Any], predicted: list[Any]) -> dict[str, float]:
     gold = {_normalise(item) for item in expected}
     guess = {_normalise(item) for item in predicted}
-    true_positive = len(gold & guess)
+    true_positive = sum((gold & guess).values())
     precision = true_positive / len(guess) if guess else 0.0
     recall = true_positive / len(gold) if gold else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
@@ -62,8 +62,8 @@ def score_extractions(
         presence_gold.append(gold_present)
         presence_predicted.append(predicted_present)
         if field in LIST_FIELDS:
-            list_gold.extend(expected_value or [])
-            list_predicted.extend(predicted_value or [])
+            list_gold.extend((field, _normalise(item)) for item in (expected_value or []))
+            list_predicted.extend((field, _normalise(item)) for item in (predicted_value or []))
 
     exact_count = sum(per_field.values())
     presence_metrics = _set_metrics(
