@@ -143,7 +143,7 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - The API calculates charges, credits, net spend and remaining budget from ledger entries. Campaign currency is locked after the first cost entry; no foreign-exchange conversion is applied.
 - Campaign detail includes a budget editor, cost/credit entry form and cost ledger.
 
-These features are under active development in open draft PRs and are not merged into `main`. The latest tested campaign/deliverable/finance head passed backend lint/tests (21 tests), frontend typecheck/build and Docker Compose migration/readiness checks on 28 December 2026. Phase 2 remains in progress: campaign metric contracts, source provenance and reconciled reporting remain outstanding.
+These features are under active development in open draft PRs and are not merged into `main`. The latest tested code head `d49894446cacbc920588560fb5682198882a37c7` passed backend Ruff and all 23 API tests, frontend typecheck/build, and Docker Compose migration/startup/readiness checks on 29 December 2026 ([Actions run](https://github.com/sharanyasharma8/intelligence-platform/actions/runs/52516468582)). Phase 2 remains in progress: campaign metric contracts, source provenance and reconciled reporting remain outstanding.
 
 Not implemented yet: campaign metric contracts and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
 
