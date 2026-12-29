@@ -493,3 +493,164 @@ async def test_client_contact_validation_and_employee_write_restrictions(marketi
         json={"name": "Employee Attempt", "email": "employee@example.com"},
     )
     assert employee_create.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_campaign_metric_versions_source_provenance_and_project_access(marketing_client):
+    client = marketing_client["client"]
+    manager_headers = await login(client, "manager@daurcomm.test", "Manager-password-123")
+    employee_headers = await login(client, "employee@daurcomm.test", "Employee-password-123")
+    outsider_headers = await login(client, "outsider@daurcomm.test", "Outsider-password-123")
+
+    account = await client.post(
+        "/api/v1/clients",
+        headers=manager_headers,
+        json={"name": "Metric provenance account"},
+    )
+    project = await client.post(
+        "/api/v1/projects",
+        headers=manager_headers,
+        json={"name": "Metric provenance project"},
+    )
+    assert account.status_code == 201
+    assert project.status_code == 201
+    client_id = account.json()["id"]
+    project_id = project.json()["id"]
+
+    campaign = await client.post(
+        "/api/v1/campaigns",
+        headers=manager_headers,
+        json={
+            "name": "Metric provenance campaign",
+            "client_id": client_id,
+            "project_id": project_id,
+            "campaign_type": "influencer",
+        },
+    )
+    assert campaign.status_code == 201
+    campaign_id = campaign.json()["id"]
+
+    definition_v1 = await client.post(
+        "/api/v1/metric-definitions",
+        headers=manager_headers,
+        json={
+            "code": "engagement_rate",
+            "name": "Engagement rate",
+            "platform": "Instagram",
+            "unit": "%",
+            "definition_notes": "Interactions divided by reach, multiplied by 100.",
+        },
+    )
+    assert definition_v1.status_code == 201
+    assert definition_v1.json()["version"] == 1
+    assert definition_v1.json()["platform"] == "Instagram"
+
+    definition_v2 = await client.post(
+        "/api/v1/metric-definitions",
+        headers=manager_headers,
+        json={
+            "code": "engagement_rate",
+            "name": "Engagement rate by impressions",
+            "platform": "Instagram",
+            "unit": "%",
+            "definition_notes": "Interactions divided by impressions, multiplied by 100.",
+        },
+    )
+    assert definition_v2.status_code == 201
+    assert definition_v2.json()["version"] == 2
+
+    added_member = await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=manager_headers,
+        json={"user_id": str(marketing_client["ids"]["employee"]), "role": "member"},
+    )
+    assert added_member.status_code == 201
+
+    forbidden_definition = await client.post(
+        "/api/v1/metric-definitions",
+        headers=employee_headers,
+        json={
+            "code": "reach",
+            "name": "Reach",
+            "platform": "Instagram",
+            "unit": "accounts",
+            "definition_notes": "Unique accounts reached.",
+        },
+    )
+    assert forbidden_definition.status_code == 403
+
+    forbidden_observation = await client.post(
+        f"/api/v1/campaigns/{campaign_id}/metric-observations",
+        headers=employee_headers,
+        json={
+            "metric_definition_id": definition_v1.json()["id"],
+            "value": "1200",
+            "period_start": "2026-12-01",
+            "period_end": "2026-12-07",
+            "source_name": "Instagram Insights",
+            "source_reference": "synthetic-export-001",
+        },
+    )
+    assert forbidden_observation.status_code == 403
+
+    observation = await client.post(
+        f"/api/v1/campaigns/{campaign_id}/metric-observations",
+        headers=manager_headers,
+        json={
+            "metric_definition_id": definition_v1.json()["id"],
+            "value": "4.275",
+            "period_start": "2026-12-01",
+            "period_end": "2026-12-07",
+            "source_name": "Instagram Insights",
+            "source_reference": "synthetic-export-001",
+            "source_snapshot_on": "2026-12-08",
+            "attribution_notes": "Synthetic test data. Reach denominator from the same export.",
+        },
+    )
+    assert observation.status_code == 201
+    assert observation.json()["definition"]["version"] == 1
+    assert observation.json()["definition"]["unit"] == "%"
+    assert observation.json()["value"] == "4.2750"
+    assert observation.json()["source_reference"] == "synthetic-export-001"
+
+    latest_observation = await client.post(
+        f"/api/v1/campaigns/{campaign_id}/metric-observations",
+        headers=manager_headers,
+        json={
+            "metric_definition_id": definition_v2.json()["id"],
+            "value": "3.9",
+            "period_start": "2026-12-08",
+            "period_end": "2026-12-14",
+            "source_name": "Instagram Insights",
+            "source_reference": "synthetic-export-002",
+        },
+    )
+    assert latest_observation.status_code == 201
+    assert latest_observation.json()["definition"]["version"] == 2
+
+    observations = await client.get(
+        f"/api/v1/campaigns/{campaign_id}/metric-observations",
+        headers=employee_headers,
+    )
+    assert observations.status_code == 200
+    assert [item["definition"]["version"] for item in observations.json()] == [2, 1]
+
+    hidden_observations = await client.get(
+        f"/api/v1/campaigns/{campaign_id}/metric-observations",
+        headers=outsider_headers,
+    )
+    assert hidden_observations.status_code == 404
+
+    invalid_period = await client.post(
+        f"/api/v1/campaigns/{campaign_id}/metric-observations",
+        headers=manager_headers,
+        json={
+            "metric_definition_id": definition_v1.json()["id"],
+            "value": "10",
+            "period_start": "2026-12-20",
+            "period_end": "2026-12-19",
+            "source_name": "Synthetic source",
+            "source_reference": "synthetic-invalid-period",
+        },
+    )
+    assert invalid_period.status_code == 422
