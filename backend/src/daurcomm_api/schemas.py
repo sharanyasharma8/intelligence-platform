@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from daurcomm_api.models import (
     CampaignCostType,
-    CommunicationChannel,
     CampaignStatus,
     CampaignType,
+    CommunicationChannel,
     DeliverableReviewDecision,
     DeliverableStatus,
     ProjectRole,
@@ -293,7 +293,7 @@ class ClientContactCreate(BaseModel):
         value = value.strip().lower()
         if not value:
             return None
-        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", value):
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
             raise ValueError("Enter a valid email address.")
         return value
 
@@ -302,7 +302,7 @@ class ClientContactCreate(BaseModel):
     def normalise_phone(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        value = re.sub(r"\\s+", " ", value.strip())
+        value = re.sub(r"\s+", " ", value.strip())
         return value or None
 
     @field_validator("job_title", "preferred_language")
@@ -327,7 +327,10 @@ class ClientContactCreate(BaseModel):
             raise ValueError("Add an email address or phone number.")
         if self.preferred_channel == CommunicationChannel.EMAIL and not self.email:
             raise ValueError("An email address is required for the email preference.")
-        if self.preferred_channel in {CommunicationChannel.PHONE, CommunicationChannel.WHATSAPP} and not self.phone:
+        if (
+            self.preferred_channel in {CommunicationChannel.PHONE, CommunicationChannel.WHATSAPP}
+            and not self.phone
+        ):
             raise ValueError("A phone number is required for this preference.")
         return self
 
@@ -361,7 +364,7 @@ class ClientContactUpdate(BaseModel):
         value = value.strip().lower()
         if not value:
             return None
-        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", value):
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
             raise ValueError("Enter a valid email address.")
         return value
 
@@ -370,7 +373,7 @@ class ClientContactUpdate(BaseModel):
     def normalise_phone(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        value = re.sub(r"\\s+", " ", value.strip())
+        value = re.sub(r"\s+", " ", value.strip())
         return value or None
 
     @field_validator("job_title", "preferred_language")
