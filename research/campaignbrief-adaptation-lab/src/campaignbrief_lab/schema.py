@@ -75,7 +75,11 @@ def validate_extraction(value: Any) -> list[str]:
 
     currency = value.get("currency")
     if currency is not None and (
-        not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha()
+        not isinstance(currency, str)
+        or len(currency) != 3
+        or not currency.isascii()
+        or not currency.isalpha()
+        or currency.upper() != currency
     ):
         errors.append("currency must be a three-letter currency code or null")
 
