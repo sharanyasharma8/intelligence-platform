@@ -30,11 +30,13 @@ def _normalise(value: Any) -> Any:
 
 
 def _set_metrics(expected: list[Any], predicted: list[Any]) -> dict[str, float]:
-    gold = {_normalise(item) for item in expected}
-    guess = {_normalise(item) for item in predicted}
+    gold = Counter(_normalise(item) for item in expected)
+    guess = Counter(_normalise(item) for item in predicted)
     true_positive = sum((gold & guess).values())
-    precision = true_positive / len(guess) if guess else 0.0
-    recall = true_positive / len(gold) if gold else 0.0
+    predicted_count = sum(guess.values())
+    gold_count = sum(gold.values())
+    precision = true_positive / predicted_count if predicted_count else 0.0
+    recall = true_positive / gold_count if gold_count else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     return {"precision": precision, "recall": recall, "f1": f1}
 
