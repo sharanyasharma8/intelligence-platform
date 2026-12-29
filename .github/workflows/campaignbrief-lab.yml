@@ -1,0 +1,40 @@
+name: CampaignBrief Adaptation Lab
+
+on:
+  push:
+    paths:
+      - "research/campaignbrief-adaptation-lab/**"
+      - ".github/workflows/campaignbrief-lab.yml"
+  pull_request:
+    paths:
+      - "research/campaignbrief-adaptation-lab/**"
+      - ".github/workflows/campaignbrief-lab.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: research/campaignbrief-adaptation-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: research/campaignbrief-adaptation-lab/pyproject.toml
+      - name: Install package and development dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Compile Python sources
+        run: python -m compileall -q src scripts tests
+      - name: Validate sample dataset
+        run: python scripts/validate_dataset.py examples/synthetic_dataset.jsonl
+      - name: Evaluate deterministic sample predictions
+        run: python scripts/evaluate_predictions.py examples/synthetic_dataset.jsonl examples/synthetic_predictions.jsonl
+      - name: Run unit tests
+        run: pytest -q
+      - name: Lint
+        run: ruff check src scripts tests
