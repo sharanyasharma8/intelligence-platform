@@ -126,6 +126,8 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - Project workspaces, membership, tasks, multiple assignees and backend-enforced project/task permissions.
 - Project activity history for project changes, membership, tasks, assignments and campaign lifecycle events.
 - Client accounts and client-owned brands, with duplicate-name checks scoped to the organisation or client.
+- Client contact directory with tenant-safe client links, manager/admin write controls, project-scoped employee reads, contact methods, preferred channel/language, soft deactivation and one active primary contact per client.
+- Communication preferences are stored as operational context only; they are not messaging consent or permission to send.
 - Campaign records with engagement type, objective, lifecycle status and date range.
 - Required campaign-to-client and campaign-to-project links, with an optional brand that must belong to the selected client.
 - Database constraints that keep campaign, client, brand and project relationships within the same organisation.
@@ -141,9 +143,9 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - The API calculates charges, credits, net spend and remaining budget from ledger entries. Campaign currency is locked after the first cost entry; no foreign-exchange conversion is applied.
 - Campaign detail includes a budget editor, cost/credit entry form and cost ledger.
 
-These features are under active development in open draft PRs and are not merged into `main`. The latest tested campaign/deliverable/finance head passed backend lint/tests (21 tests), frontend typecheck/build and Docker Compose migration/readiness checks on 28 December 2026. Phase 2 remains in progress: client contacts and communication preferences, campaign metric contracts, source provenance and reconciled reporting remain outstanding.
+These features are under active development in open draft PRs and are not merged into `main`. The latest tested campaign/deliverable/finance head passed backend lint/tests (21 tests), frontend typecheck/build and Docker Compose migration/readiness checks on 28 December 2026. Phase 2 remains in progress: campaign metric contracts, source provenance and reconciled reporting remain outstanding.
 
-Not implemented yet: client contacts, campaign metrics and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
+Not implemented yet: campaign metric contracts and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
 
 ## Local development
 
