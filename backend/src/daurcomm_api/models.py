@@ -452,6 +452,95 @@ class Campaign(Base):
 
 
 
+class CampaignMetricDefinition(Base):
+    __tablename__ = "campaign_metric_definitions"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "code",
+            "version",
+            name="uq_campaign_metric_definitions_org_code_version",
+        ),
+        UniqueConstraint("id", "organization_id", name="uq_campaign_metric_definitions_id_org"),
+        ForeignKeyConstraint(
+            ["created_by_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            name="fk_campaign_metric_definitions_created_by_org",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("version >= 1", name="ck_campaign_metric_definitions_version"),
+        Index("ix_campaign_metric_definitions_org_code", "organization_id", "code", "version"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    code: Mapped[str] = mapped_column(String(80), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    platform: Mapped[str] = mapped_column(String(60), nullable=False)
+    unit: Mapped[str] = mapped_column(String(40), nullable=False)
+    definition_notes: Mapped[str] = mapped_column(Text(), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class CampaignMetricObservation(Base):
+    __tablename__ = "campaign_metric_observations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["campaign_id", "project_id", "organization_id"],
+            ["campaigns.id", "campaigns.project_id", "campaigns.organization_id"],
+            name="fk_campaign_metric_observations_campaign_project_org",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["metric_definition_id", "organization_id"],
+            ["campaign_metric_definitions.id", "campaign_metric_definitions.organization_id"],
+            name="fk_campaign_metric_observations_definition_org",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["created_by_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            name="fk_campaign_metric_observations_created_by_org",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "period_end >= period_start",
+            name="ck_campaign_metric_observations_period",
+        ),
+        Index(
+            "ix_campaign_metric_observations_campaign_period",
+            "campaign_id",
+            "period_end",
+        ),
+        Index(
+            "ix_campaign_metric_observations_definition_period",
+            "metric_definition_id",
+            "period_end",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    campaign_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    metric_definition_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    value: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date(), nullable=False)
+    period_end: Mapped[date] = mapped_column(Date(), nullable=False)
+    source_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    source_reference: Mapped[str] = mapped_column(String(255), nullable=False)
+    source_snapshot_on: Mapped[date | None] = mapped_column(Date(), nullable=True)
+    attribution_notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class DeliverableStatus(enum.StrEnum):
     PLANNED = "planned"
     IN_PROGRESS = "in_progress"
