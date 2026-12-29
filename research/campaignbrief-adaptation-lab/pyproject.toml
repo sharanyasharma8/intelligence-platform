@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "campaignbrief-adaptation-lab"
+version = "0.1.0"
+description = "Reproducible prompting, RAG, SFT, LoRA and QLoRA experiments for campaign brief extraction."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+train = [
+  "torch>=2.4",
+  "transformers>=4.45,<5",
+  "peft>=0.13",
+  "bitsandbytes>=0.44; platform_system == 'Linux'",
+]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
