@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from daurcomm_api.models import (
     CampaignCostType,
+    CampaignMetricDefinition,
     CampaignStatus,
     CampaignType,
     CommunicationChannel,
@@ -608,6 +609,92 @@ class DeliverableReviewRead(BaseModel):
     reviewer_name: str
     decision: DeliverableReviewDecision
     comment: str | None
+    created_at: datetime
+
+
+
+class CampaignMetricDefinitionCreate(BaseModel):
+    code: str = Field(min_length=2, max_length=80)
+    name: str = Field(min_length=2, max_length=120)
+    platform: str = Field(min_length=2, max_length=60)
+    unit: str = Field(min_length=1, max_length=40)
+    definition_notes: str = Field(min_length=2, max_length=2000)
+
+    @field_validator("code")
+    @classmethod
+    def normalise_code(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", value):
+            raise ValueError("Use lowercase letters, numbers and underscores for the metric code.")
+        return value
+
+    @field_validator("name", "platform", "unit", "definition_notes")
+    @classmethod
+    def normalise_text(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 1:
+            raise ValueError("This metric field cannot be blank.")
+        return value
+
+
+class CampaignMetricDefinitionRead(APIModel):
+    id: UUID
+    code: str
+    name: str
+    platform: str
+    unit: str
+    definition_notes: str
+    version: int
+    created_by_id: UUID
+    created_at: datetime
+
+
+class CampaignMetricObservationCreate(BaseModel):
+    metric_definition_id: UUID
+    value: Decimal = Field(max_digits=18, decimal_places=4)
+    period_start: date
+    period_end: date
+    source_name: str = Field(min_length=2, max_length=120)
+    source_reference: str = Field(min_length=2, max_length=255)
+    source_snapshot_on: date | None = None
+    attribution_notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("source_name", "source_reference")
+    @classmethod
+    def normalise_source_text(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Source name and reference must contain at least two characters.")
+        return value
+
+    @field_validator("attribution_notes")
+    @classmethod
+    def normalise_attribution_notes(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def validate_period(self) -> "CampaignMetricObservationCreate":
+        if self.period_end < self.period_start:
+            raise ValueError("Metric period end cannot be before its start.")
+        return self
+
+
+class CampaignMetricObservationRead(APIModel):
+    id: UUID
+    campaign_id: UUID
+    definition: CampaignMetricDefinitionRead
+    value: Decimal
+    period_start: date
+    period_end: date
+    source_name: str
+    source_reference: str
+    source_snapshot_on: date | None
+    attribution_notes: str | None
+    created_by_id: UUID
+    created_by_name: str
     created_at: datetime
 
 
