@@ -58,7 +58,7 @@ def assign_group_splits(
 
     split_by_group: dict[str, str] = {}
     for group_id in sorted({str(record["campaign_group_id"]) for record in records}):
-        digest = hashlib.sha256(f"{seed}:{group_id}".encode("utf-8")).digest()
+        digest = hashlib.sha256(f"{seed}:{group_id}".encode()).digest()
         bucket = int.from_bytes(digest[:8], byteorder="big") / (2**64)
         if bucket < train_ratio:
             split = "train"
