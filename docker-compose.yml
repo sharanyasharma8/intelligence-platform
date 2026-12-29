@@ -1,6 +1,6 @@
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-daurcomm}
       POSTGRES_USER: ${POSTGRES_USER:-daurcomm}
@@ -16,19 +16,16 @@ services:
       retries: 10
     restart: unless-stopped
 
-  cache:
-    image: valkey/valkey:8-alpine
-    command: ["valkey-server", "--appendonly", "yes"]
-    ports:
-      - "6379:6379"
-    volumes:
-      - valkey_data:/data
-    healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
+  migrate:
+    build:
+      context: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://daurcomm:daurcomm_local_only_change_me@db:5432/daurcomm}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
 
   api:
     build:
@@ -38,11 +35,11 @@ services:
       APP_NAME: ${APP_NAME:-DaurComm Intelligence Platform API}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://daurcomm:daurcomm_local_only_change_me@db:5432/daurcomm}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-only-change-before-deployment}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
     depends_on:
-      db:
-        condition: service_healthy
-      cache:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
     healthcheck:
@@ -65,4 +62,3 @@ services:
 
 volumes:
   postgres_data:
-  valkey_data:

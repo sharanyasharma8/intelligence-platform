@@ -91,7 +91,7 @@ Standards:
 - Server-side pagination/filtering for large tables.
 - No business metrics hardcoded into dashboards. Synthetic fixtures must be visibly labelled.
 
-The current single-file shell is a temporary preview and should be decomposed before substantive screens are added.
+The active development branch now has route-based application navigation, an authentication context, protected routes and shared workspace components. The current employee screens are the first feature slice; continue organising new capabilities by domain as the client, campaign, document and intelligence modules are introduced. The target feature structure above is the direction, not a claim that every module exists today.
 
 ## 4. Backend architecture
 

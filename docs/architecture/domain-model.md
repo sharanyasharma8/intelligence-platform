@@ -1,6 +1,6 @@
 # Domain model and data contract direction
 
-This document describes the concepts that need to exist in the domain model. It is not yet a final SQL schema. Confirm relationships and field definitions with DaurComm before writing migrations.
+This document separates the initial persisted schema from the wider target domain. Client, brand, campaign, client-contact, campaign metric definition and campaign metric observation tables are implemented in the active development branch. Contact preferences do not represent consent or authorisation to send messages. Metric definitions are versioned and immutable through the application API; observations are append-only and retain their definition version, unit, coverage period and source reference. The current observation ledger does not reconcile sources or aggregate values across units/versions. Ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated. Campaign deliverables, reviews and the initial campaign finance ledger are also implemented.
 
 ## Organisation and access
 
@@ -20,30 +20,34 @@ Use one organisation for the first release. Keep client data partitioned by expl
 
 | Concept | Key information |
 |---|---|
-| Client | Legal/business identity and account owner |
-| Brand | Client-owned brand identity, category and guidelines |
-| Contact | Client contact and approved communication channels |
+| Client | Organisation-scoped account name, industry, website and creating employee |
+| Brand | Client-owned identity, category and website; organisation scope inherited and enforced through the client relationship |
+| Contact (implemented baseline) | Client-scoped name, job title, email/phone, preferred channel/language, internal notes, active status, creator/updater and one active primary contact |
 | Project | General work container, owner, status and dates |
 | Project membership | Project access and responsibilities |
 | Task | Title, description, status, priority, due date and project |
 | Task assignment | One or more assigned employees and assignment role |
 | Comment/activity | Discussion and auditable project updates |
 
-A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately.
+A task can optionally reference a campaign or deliverable. Task assignment is many-to-many so shared work is represented accurately. Deliverables are separate campaign outputs with one accountable owner. The assigned owner submits the work; a different project owner/editor records the review decision. Review history is retained instead of overwriting earlier decisions. The campaign ledger uses one currency per campaign and does not perform FX conversion or formal accounting reconciliation.
 
 ## Campaign and creator management
 
 | Concept | Key information |
 |---|---|
-| Campaign | Brand, objective, brief, dates, budget, status |
+| Campaign (implemented baseline) | Organisation, required client, optional brand owned by that client, required project workspace, engagement type, objective, date range, lifecycle status, budget amount and ledger currency |
+| Campaign metric definition (implemented baseline) | Organisation-scoped code/version, name, platform, unit, formula/definition notes and creator; contract changes create a new version |
 | Campaign requirement | Required field, value, source, status and validation |
 | Creator | Stable identity and known profile information |
 | Creator platform account | Platform, handle, canonical URL and verification date |
 | Creator snapshot | Timestamped follower/audience/engagement observations and source |
 | Campaign participation | Campaign/creator link, shortlist/selected status, fee and terms |
-| Deliverable | Format, quantity, due date, approval and publication state |
-| Campaign cost | Amount, currency, category, source and approval |
-| Performance observation | Metric, value, unit, time period, source and attribution notes |
+| Deliverable (implemented baseline) | Campaign, project, active project-member owner, type/format, quantity, due date and workflow status |
+| Deliverable review (implemented baseline) | Reviewer, approved/changes-requested decision, comment and timestamp; append-only through the API |
+| Deliverable (target extension) | File versions, client approval stages, publication references and evidence attachments |
+| Campaign cost (implemented baseline) | Positive decimal amount, campaign currency, charge/credit type, category, incurred date, optional source reference and creator; no update/delete API |
+| Campaign cost (target extension) | Invoice attachment, approval routing, accounting export and external reconciliation |
+| Campaign performance observation (implemented baseline) | Campaign/project/organisation, immutable metric-definition version, decimal value, reporting period, source name/reference, optional snapshot date, attribution notes and recorder; append-only through API |
 
 Creator identity and platform accounts must be separate: one creator can have multiple channels and handles can change over time.
 
@@ -113,3 +117,4 @@ Recommendations must be reproducible enough to explain why a candidate appeared 
 8. External operations use idempotency and audit records.
 9. Deleted or corrected source data leaves an audit trail according to the agreed retention policy.
 10. Predictions and model-generated suggestions are clearly distinguished from observed facts.
+11. Each campaign must belong to one client and one project in the same organisation. An optional brand must belong to that campaign's client. Campaign access is inherited from the linked project, with organisation administrators retaining administrative visibility.

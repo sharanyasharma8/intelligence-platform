@@ -36,7 +36,7 @@ The end goal is not a collection of disconnected dashboards. It is one working c
 Tasks:
 - Map how DaurComm currently receives briefs, tracks work and communicates.
 - Identify actual user roles, teams and access expectations.
-- Inventory the five-year historical dataset: file types, folders, date coverage, campaign counts, creator-level data, cost fields, performance fields and missingness.
+- Inventory the available historical dataset: file types, folders, date coverage, campaign counts, creator-level data, cost fields, performance fields and missingness.
 - Inspect a small authorised and redacted sample from each source type.
 - Confirm email and calendar provider(s), OAuth permissions and account eligibility.
 - Confirm DaurComm's preferred process for automatic email sending and approvals.
@@ -76,13 +76,27 @@ Tasks:
 
 **Goal:** Make marketing work a first-class part of operations.
 
+### Current implementation status
+
+The active employee-workspace branch now includes persisted client and brand records, campaign records linked to project workspaces, and tenant-aware read and write permissions. The frontend provides client/brand management, campaign listing and campaign detail screens.
+
+The campaign workflow now includes deliverable records with an assigned project-member owner, format, quantity and due date. Assigned employees can start and submit work. Project owners and editors can approve a submission or request changes with a required comment. Each review is retained with reviewer identity, decision, comment and timestamp. Self-approval is blocked, and the project activity feed records creation, submission and review decisions.
+
+Client contact records are now persisted beneath client accounts. Managers and administrators can add, update, deactivate and reactivate contacts, record preferred channel and language, and designate one active primary contact. Employees can read active contacts only when their project membership makes the client visible. The preference field is not consent or permission to send messages.
+
+Campaign financials now include fixed-precision budget amounts and an append-only cost/credit ledger. Each entry records amount, currency, category, incurred date and optional invoice/source reference. Charges, credits, net spend and remaining budget are calculated by the API. A campaign uses one ledger currency, locked after the first entry; no foreign-exchange conversion is performed.
+
+Phase 2 remains **in progress**. Versioned campaign metric definitions and source-linked observations are implemented as a baseline. Reconciled performance reporting, cross-platform aggregation, historical import provenance and formal metric QA remain outstanding. The ledger is an operational campaign tracker, not a replacement for formal accounting or invoicing. Activity history remains project-scoped; organisation-wide client/account audit history is still outstanding.
+
+
 Tasks:
-- Add client, brand and contact records.
+- Add client, brand and contact records. The contact directory and preference fields are implemented in the current branch.
 - Add campaigns, campaign/project linkage and campaign stages.
-- Add deliverables, owners, approvals and due dates.
-- Add budget and campaign cost records with currency.
+- Extend deliverables with client-facing review/approval policies, attachments and versioned submissions.
+- Add versioned metric definitions and source-linked campaign observations. (Implemented baseline.)
+- Build reconciled performance reporting and controlled campaign-level KPI summaries.
 - Build client and campaign workspaces.
-- Define campaign metric contracts and data provenance.
+- Store metric formula/unit versions alongside source references, coverage periods and attribution notes. (Implemented baseline.)
 
 **Exit criteria:**
 - A manager can create a client and brand.
