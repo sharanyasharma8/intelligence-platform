@@ -83,7 +83,7 @@ For QLoRA:
 
     python scripts/train_sft.py       --dataset examples/synthetic_dataset.split.jsonl       --model-name Qwen/Qwen2.5-0.5B-Instruct       --method qlora       --output-dir artifacts/qlora-run
 
-Training uses only rows explicitly assigned to train and validation. Test rows are never loaded by the training script. QLoRA requires a compatible NVIDIA GPU, CUDA runtime and bitsandbytes environment. Model downloads and training can incur hardware, storage and provider costs.
+Training uses only rows explicitly assigned to train and validation. Test rows are never passed to the model trainer or used for validation. QLoRA requires a compatible NVIDIA GPU, CUDA runtime and bitsandbytes environment. Model downloads and training can incur hardware, storage and provider costs.
 
 Before publishing a result, replace the tiny synthetic fixture with a sufficiently large, reviewed dataset; ensure group-disjoint train/validation/test partitions; run every baseline; tune only on validation; and report the frozen test results once.
 
