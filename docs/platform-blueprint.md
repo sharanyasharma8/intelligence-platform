@@ -453,6 +453,9 @@ A milestone is complete only when its working workflow, tests, permissions and o
 - An append-only campaign cost/credit ledger records positive decimal amounts, currency, category, incurred date, optional source reference and creator.
 - The API derives charges, credits, net spend and remaining budget. If a currency is not set, the first cost entry establishes it; later currency changes are blocked.
 - Campaign detail UI provides budget editing, cost/credit entry and a source-linked ledger. No foreign-exchange conversion is performed.
+- Client-scoped contact directory with preferred channel/language, active state, one active primary contact, manager/admin write controls and project-scoped employee reads. Preferences are not messaging consent.
+- Versioned organisation-scoped campaign metric definitions with code, platform, unit and formula notes. Changes are represented by new versions rather than in-place edits.
+- Append-only campaign metric observations retain the selected definition version, decimal value, reporting period, source name/reference, optional snapshot date, attribution notes and recorder. The UI shows observations individually and does not reconcile or aggregate across versions/units.
 - Client and campaign read scopes enforced by the API; non-administrative campaign access follows project membership.
 - CI coverage for backend lint/tests, frontend typecheck/build and Docker Compose startup/readiness integration.
 
@@ -460,8 +463,8 @@ The client/campaign slice is a first Phase 2 baseline, not the completed campaig
 
 ### Planned, not yet implemented
 
-- Client contacts, account ownership, communication preferences and consent/approved-channel records.
-- Performance metric contracts, source provenance and client-ready reporting.
+- Consent/approved-channel records and controlled communication automation; stored contact preferences are not consent.
+- Reconciled performance reporting, cross-platform aggregation, historical import provenance and client-ready report generation.
 - Secure document storage, OCR/VLM extraction and human review.
 - Historical campaign/creator data ingestion, entity resolution and quality reporting.
 - Mail and calendar provider integrations, background workers and durable automation.
@@ -470,7 +473,7 @@ The client/campaign slice is a first Phase 2 baseline, not the completed campaig
 - Organisation-wide and account-administration audit coverage beyond the current project activity feed.
 - Production session hardening, complete security review, frontend end-to-end coverage, backup/restore validation and live deployment.
 
-As of **28 December 2026**, the foundation and application work are in two open draft pull requests. PR #1 establishes the application foundation. PR #2 is stacked on PR #1 and now contains employee/project operations plus the first client, brand and campaign vertical slice. Neither is merged into `main`. Check the [PR #2 Actions runs](https://github.com/sharanyasharma8/intelligence-platform/actions) for validation of the latest branch head; earlier successful employee-workspace-only runs do not validate later campaign changes. CI is development validation, not production acceptance or a live deployment.
+As of **29 December 2026**, the foundation and application work are in two open draft pull requests. PR #1 establishes the application foundation. PR #2 is stacked on PR #1 and contains employee/project operations, client/brand/campaign workspaces, deliverables and approvals, campaign finance, client contacts and the first metric-provenance ledger. Neither is merged into `main`. Check the [PR #2 Actions runs](https://github.com/sharanyasharma8/intelligence-platform/actions) for validation of the latest branch head. CI is development validation, not production acceptance or a live deployment.
 
 ## 16. Discovery decisions still required
 
