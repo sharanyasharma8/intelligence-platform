@@ -218,3 +218,10 @@ The first release is accepted only when:
 The AI-enabled campaign workflow must comply with the [AI controls, trust boundaries and evaluation specification](../security/ai-controls.md). In particular, creator rankings must be explainable and source-backed; brief extraction must preserve field-level evidence and support abstention; client data must be permission-filtered before retrieval; and external actions must remain approval-controlled.
 
 The AI controls specification is design-only. Its PII, adversarial-document, fairness, audit and model-monitoring controls are not currently claimed as shipped functionality.
+
+
+## Independent model-adaptation research
+
+The [CampaignBrief Adaptation Lab](../../research/campaignbrief-adaptation-lab/README.md) is a self-contained research package for comparing deterministic extraction, zero-shot and few-shot prompting, RAG, SFT with LoRA, QLoRA and combined RAG-plus-adapter approaches. It uses synthetic examples by default and is not a runtime dependency of the DaurComm application.
+
+The lab must use campaign-group-disjoint train/validation/test partitions, preserve source evidence in gold annotations and report schema validity, field-level quality, robustness, latency, resource use and cost. Fine-tuning results must be measured on a reviewed holdout before any adapter is considered for integration.
