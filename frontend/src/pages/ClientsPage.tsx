@@ -1,13 +1,26 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Plus, Tag } from "lucide-react";
+import { Building2, Mail, MessageCircle, Phone, Plus, Star, Tag, UserRound } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
 import { apiRequest } from "../lib/api";
 
 type Client = { id: string; name: string; industry: string | null; website: string | null; created_at: string };
 type Brand = { id: string; client_id: string; name: string; category: string | null; website: string | null };
+type ClientContact = {
+  id: string;
+  client_id: string;
+  name: string;
+  job_title: string | null;
+  email: string | null;
+  phone: string | null;
+  preferred_channel: "email" | "phone" | "whatsapp" | "no_preference";
+  preferred_language: string | null;
+  notes: string | null;
+  is_primary: boolean;
+  is_active: boolean;
+};
 
 export default function ClientsPage() {
   const { user } = useAuth();
@@ -19,6 +32,15 @@ export default function ClientsPage() {
   const [website, setWebsite] = useState("");
   const [brandName, setBrandName] = useState("");
   const [brandCategory, setBrandCategory] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [contactTitle, setContactTitle] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactChannel, setContactChannel] = useState<ClientContact["preferred_channel"]>("no_preference");
+  const [contactLanguage, setContactLanguage] = useState("");
+  const [contactNotes, setContactNotes] = useState("");
+  const [contactPrimary, setContactPrimary] = useState(false);
+  const [showInactiveContacts, setShowInactiveContacts] = useState(false);
   const [error, setError] = useState("");
 
   const clients = useQuery({
@@ -29,6 +51,13 @@ export default function ClientsPage() {
   const brands = useQuery({
     queryKey: ["client-brands", selectedId],
     queryFn: () => apiRequest<Brand[]>(`/api/v1/clients/${selectedId}/brands`),
+    enabled: Boolean(selectedId)
+  });
+  const contacts = useQuery({
+    queryKey: ["client-contacts", selectedId, showInactiveContacts],
+    queryFn: () => apiRequest<ClientContact[]>(
+      `/api/v1/clients/${selectedId}/contacts${showInactiveContacts ? "?include_inactive=true" : ""}`
+    ),
     enabled: Boolean(selectedId)
   });
 
@@ -62,6 +91,55 @@ export default function ClientsPage() {
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : "Brand could not be created.")
   });
+
+  const createContact = useMutation({
+    mutationFn: () => apiRequest<ClientContact>(`/api/v1/clients/${selectedId}/contacts`, {
+      method: "POST",
+      body: {
+        name: contactName,
+        job_title: contactTitle || null,
+        email: contactEmail || null,
+        phone: contactPhone || null,
+        preferred_channel: contactChannel,
+        preferred_language: contactLanguage || null,
+        notes: contactNotes || null,
+        is_primary: contactPrimary
+      }
+    }),
+    onSuccess: async () => {
+      setContactName("");
+      setContactTitle("");
+      setContactEmail("");
+      setContactPhone("");
+      setContactChannel("no_preference");
+      setContactLanguage("");
+      setContactNotes("");
+      setContactPrimary(false);
+      setError("");
+      await queryClient.invalidateQueries({ queryKey: ["client-contacts", selectedId] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Contact could not be created.")
+  });
+
+  const updateContact = useMutation({
+    mutationFn: (input: { id: string; changes: { is_primary?: boolean; is_active?: boolean } }) =>
+      apiRequest<ClientContact>(`/api/v1/clients/contacts/${input.id}`, {
+        method: "PATCH",
+        body: input.changes
+      }),
+    onSuccess: async () => {
+      setError("");
+      await queryClient.invalidateQueries({ queryKey: ["client-contacts", selectedId] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Contact could not be updated.")
+  });
+
+  function submitContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    createContact.mutate();
+  }
+
 
   function submitClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,6 +231,83 @@ export default function ClientsPage() {
           )}
         </section>
       </div>
+
+      <section className="content-panel client-contacts-panel">
+        <div className="panel-heading">
+          <div><h2><UserRound size={17} /> Client contacts</h2><p>Keep account contacts and their preferred communication channel in one place.</p></div>
+          {canManage && (
+            <label className="contact-inactive-toggle">
+              <input type="checkbox" checked={showInactiveContacts} onChange={(event) => setShowInactiveContacts(event.target.checked)} />
+              Show inactive
+            </label>
+          )}
+        </div>
+
+        {selectedClient && canManage && (
+          <form className="inline-form compact-form client-contact-form" onSubmit={submitContact}>
+            <div className="panel-subheading"><strong>Add a contact</strong><span>Preferences help the team choose a suitable channel. They do not authorise messages to be sent.</span></div>
+            <div className="form-row">
+              <label>Contact name<input required minLength={2} maxLength={180} value={contactName} onChange={(event) => setContactName(event.target.value)} placeholder="Full name" /></label>
+              <label>Job title<input maxLength={120} value={contactTitle} onChange={(event) => setContactTitle(event.target.value)} placeholder="e.g. Brand Manager" /></label>
+            </div>
+            <div className="form-row">
+              <label>Email<input type="email" maxLength={254} value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} placeholder="name@example.com" /></label>
+              <label>Phone<input type="tel" maxLength={40} value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} placeholder="+91 ..." /></label>
+            </div>
+            <div className="form-row">
+              <label>Preferred channel<select value={contactChannel} onChange={(event) => setContactChannel(event.target.value as ClientContact["preferred_channel"])}>
+                <option value="no_preference">No preference recorded</option>
+                <option value="email">Email</option>
+                <option value="phone">Phone call</option>
+                <option value="whatsapp">WhatsApp</option>
+              </select></label>
+              <label>Preferred language<input maxLength={80} value={contactLanguage} onChange={(event) => setContactLanguage(event.target.value)} placeholder="e.g. English" /></label>
+            </div>
+            <label>Internal notes<textarea rows={2} maxLength={2000} value={contactNotes} onChange={(event) => setContactNotes(event.target.value)} placeholder="Optional context for the account team." /></label>
+            <label className="contact-checkbox"><input type="checkbox" checked={contactPrimary} onChange={(event) => setContactPrimary(event.target.checked)} /> Set as primary contact</label>
+            {error && <div className="form-error">{error}</div>}
+            <div className="form-actions"><button className="primary-button" type="submit" disabled={createContact.isPending}>{createContact.isPending ? "Saving..." : "Add contact"}</button></div>
+          </form>
+        )}
+
+        {!selectedClient ? (
+          <div className="empty-message"><UserRound size={22} /><strong>Select a client</strong><span>Contacts for the selected client will appear here.</span></div>
+        ) : contacts.isLoading ? (
+          <div className="empty-message">Loading contacts...</div>
+        ) : contacts.isError ? (
+          <div className="empty-message error-text">Client contacts could not be loaded.</div>
+        ) : contacts.data?.length === 0 ? (
+          <div className="empty-message"><UserRound size={22} /><strong>No contacts recorded.</strong><span>Add an account contact and record their preferred channel when known.</span></div>
+        ) : (
+          <div className="client-contact-list">
+            {contacts.data?.map((contact) => (
+              <article className="client-contact-row" key={contact.id}>
+                <div className="client-contact-copy">
+                  <div className="client-contact-name">
+                    <strong>{contact.name}</strong>
+                    {contact.is_primary && <span><Star size={11} /> Primary</span>}
+                    {!contact.is_active && <span className="inactive-contact-label">Inactive</span>}
+                  </div>
+                  {contact.job_title && <small>{contact.job_title}</small>}
+                  <div className="client-contact-details">
+                    {contact.email && <span><Mail size={12} /> {contact.email}</span>}
+                    {contact.phone && <span><Phone size={12} /> {contact.phone}</span>}
+                  </div>
+                  <small><MessageCircle size={11} /> {contact.preferred_channel.replaceAll("_", " ")}{contact.preferred_language ? ` · ${contact.preferred_language}` : ""}</small>
+                  {contact.notes && <p>{contact.notes}</p>}
+                </div>
+                {canManage && (
+                  <div className="client-contact-actions">
+                    {contact.is_active && !contact.is_primary && <button className="text-button" type="button" disabled={updateContact.isPending} onClick={() => updateContact.mutate({ id: contact.id, changes: { is_primary: true } })}>Make primary</button>}
+                    <button className="text-button" type="button" disabled={updateContact.isPending} onClick={() => updateContact.mutate({ id: contact.id, changes: { is_active: !contact.is_active } })}>{contact.is_active ? "Deactivate" : "Reactivate"}</button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+        {error && !canManage && <div className="form-error">{error}</div>}
+      </section>
     </>
   );
 }
