@@ -153,6 +153,8 @@ Tasks:
 
 **Goal:** Make DaurComm's historical campaign experience searchable and useful.
 
+Detailed scope, data boundaries, metric semantics, acceptance criteria and staged delivery are defined in the [marketing intelligence product specification](../product/marketing-intelligence.md), [data contract](../architecture/marketing-intelligence-data-contract.md) and [implementation plan](marketing-intelligence-implementation-plan.md). These documents are design-only; creator records, imports, attribution and recommendation features remain planned until implemented and tested.
+
 Tasks:
 - Build historical campaign and creator search.
 - Add comparable-campaign retrieval.
