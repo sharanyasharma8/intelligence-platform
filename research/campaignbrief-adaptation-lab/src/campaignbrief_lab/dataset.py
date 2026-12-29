@@ -37,6 +37,8 @@ def load_jsonl(path: str | Path) -> list[dict[str, Any]]:
             raise ValueError(f"{path}:{line_number}: invalid gold extraction: {'; '.join(errors)}")
         seen_ids.add(record_id)
         records.append(record)
+    if any("split" in record for record in records):
+        validate_split_disjoint(records)
     return records
 
 
