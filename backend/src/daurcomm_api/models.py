@@ -22,6 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -61,6 +62,13 @@ class TaskPriority(enum.StrEnum):
     NORMAL = "normal"
     HIGH = "high"
     URGENT = "urgent"
+
+
+class CommunicationChannel(enum.StrEnum):
+    EMAIL = "email"
+    PHONE = "phone"
+    WHATSAPP = "whatsapp"
+    NO_PREFERENCE = "no_preference"
 
 
 class Organization(Base):
@@ -274,6 +282,79 @@ class Client(Base):
     website: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ClientContact(Base):
+    __tablename__ = "client_contacts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["client_id", "organization_id"],
+            ["clients.id", "clients.organization_id"],
+            name="fk_client_contacts_client_org",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["created_by_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            name="fk_client_contacts_created_by_org",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["updated_by_id", "organization_id"],
+            ["users.id", "users.organization_id"],
+            name="fk_client_contacts_updated_by_org",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("email IS NOT NULL OR phone IS NOT NULL", name="ck_client_contacts_contact_method"),
+        CheckConstraint(
+            "preferred_channel IN ('email', 'phone', 'whatsapp', 'no_preference')",
+            name="ck_client_contacts_preferred_channel",
+        ),
+        CheckConstraint(
+            "preferred_channel != 'email' OR email IS NOT NULL",
+            name="ck_client_contacts_email_preference",
+        ),
+        CheckConstraint(
+            "preferred_channel NOT IN ('phone', 'whatsapp') OR phone IS NOT NULL",
+            name="ck_client_contacts_phone_preference",
+        ),
+        CheckConstraint(
+            "is_primary = false OR is_active = true",
+            name="ck_client_contacts_primary_active",
+        ),
+        Index("ix_client_contacts_client_active", "client_id", "is_active"),
+        Index("ix_client_contacts_org_created", "organization_id", "created_at"),
+        Index(
+            "uq_client_contacts_active_primary",
+            "client_id",
+            unique=True,
+            postgresql_where=text("is_primary IS TRUE AND is_active IS TRUE"),
+            sqlite_where=text("is_primary = 1 AND is_active = 1"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    updated_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    job_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    preferred_channel: Mapped[str] = mapped_column(
+        String(20), default=CommunicationChannel.NO_PREFERENCE.value, nullable=False
+    )
+    preferred_language: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
