@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  BarChart3,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -46,6 +47,16 @@ type FinancialSummary = {
   campaign_id: string; budget_amount: string | null; currency: string | null;
   total_charges: string; total_credits: string; net_spend: string;
   remaining_budget: string | null; entry_count: number;
+};
+type MetricDefinition = {
+  id: string; code: string; name: string; platform: string; unit: string;
+  definition_notes: string; version: number; created_by_id: string; created_at: string;
+};
+type MetricObservation = {
+  id: string; campaign_id: string; definition: MetricDefinition; value: string | number;
+  period_start: string; period_end: string; source_name: string; source_reference: string;
+  source_snapshot_on: string | null; attribution_notes: string | null;
+  created_by_id: string; created_by_name: string; created_at: string;
 };
 
 const statuses = ["draft", "brief_pending", "ready", "active", "on_hold", "completed", "cancelled"];
@@ -115,6 +126,20 @@ export default function CampaignDetailPage() {
   const [costDescription, setCostDescription] = useState("");
   const [costReference, setCostReference] = useState("");
   const [costDate, setCostDate] = useState("");
+  const [metricError, setMetricError] = useState("");
+  const [metricCode, setMetricCode] = useState("reach");
+  const [metricName, setMetricName] = useState("Reach");
+  const [metricPlatform, setMetricPlatform] = useState("instagram");
+  const [metricUnit, setMetricUnit] = useState("accounts");
+  const [metricDefinitionNotes, setMetricDefinitionNotes] = useState("Unique accounts reached during the reporting period.");
+  const [metricDefinitionId, setMetricDefinitionId] = useState("");
+  const [metricValue, setMetricValue] = useState("");
+  const [metricPeriodStart, setMetricPeriodStart] = useState("");
+  const [metricPeriodEnd, setMetricPeriodEnd] = useState("");
+  const [metricSourceName, setMetricSourceName] = useState("");
+  const [metricSourceReference, setMetricSourceReference] = useState("");
+  const [metricSourceSnapshotOn, setMetricSourceSnapshotOn] = useState("");
+  const [metricAttributionNotes, setMetricAttributionNotes] = useState("");
 
   const campaign = useQuery({
     queryKey: ["campaign", campaignId],
@@ -146,6 +171,16 @@ export default function CampaignDetailPage() {
     queryFn: () => apiRequest<CampaignCost[]>(`/api/v1/campaigns/${campaignId}/costs`),
     enabled: Boolean(campaignId)
   });
+  const metricDefinitions = useQuery({
+    queryKey: ["campaign-metric-definitions"],
+    queryFn: () => apiRequest<MetricDefinition[]>("/api/v1/metric-definitions"),
+    enabled: Boolean(user)
+  });
+  const metricObservations = useQuery({
+    queryKey: ["campaign-metric-observations", campaignId],
+    queryFn: () => apiRequest<MetricObservation[]>(`/api/v1/campaigns/${campaignId}/metric-observations`),
+    enabled: Boolean(campaignId)
+  });
 
   useEffect(() => {
     if (campaign.data) {
@@ -155,16 +190,24 @@ export default function CampaignDetailPage() {
     }
   }, [campaign.data]);
 
+  useEffect(() => {
+    if (!metricDefinitionId && metricDefinitions.data?.length) {
+      setMetricDefinitionId(metricDefinitions.data[0].id);
+    }
+  }, [metricDefinitionId, metricDefinitions.data]);
+
   const currentMembership = (members.data ?? []).find((member) => member.user_id === user?.id);
   const canManageProject = user?.role === "admin"
     || currentMembership?.role === "owner"
     || currentMembership?.role === "editor";
+  const canDefineMetrics = user?.role === "admin" || user?.role === "manager";
 
   const invalidateWorkflow = async (projectId?: string) => {
     await queryClient.invalidateQueries({ queryKey: ["campaign-deliverables", campaignId] });
     await queryClient.invalidateQueries({ queryKey: ["campaigns"] });
     await queryClient.invalidateQueries({ queryKey: ["campaign-financial-summary", campaignId] });
     await queryClient.invalidateQueries({ queryKey: ["campaign-costs", campaignId] });
+    await queryClient.invalidateQueries({ queryKey: ["campaign-metric-observations", campaignId] });
     await queryClient.invalidateQueries({ queryKey: ["campaign", campaignId] });
     if (projectId) {
       await queryClient.invalidateQueries({ queryKey: ["project-activity", projectId] });
@@ -198,6 +241,56 @@ export default function CampaignDetailPage() {
       await queryClient.invalidateQueries({ queryKey: ["campaign-financial-summary", campaignId] });
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : "Campaign budget could not be saved.")
+  });
+
+  const createMetricDefinition = useMutation({
+    mutationFn: () => apiRequest<MetricDefinition>("/api/v1/metric-definitions", {
+      method: "POST",
+      body: {
+        code: metricCode,
+        name: metricName,
+        platform: metricPlatform,
+        unit: metricUnit,
+        definition_notes: metricDefinitionNotes
+      }
+    }),
+    onSuccess: async (definition) => {
+      setMetricDefinitionId(definition.id);
+      setMetricCode("");
+      setMetricName("");
+      setMetricDefinitionNotes("");
+      setMetricError("");
+      await queryClient.invalidateQueries({ queryKey: ["campaign-metric-definitions"] });
+    },
+    onError: (cause) => setMetricError(cause instanceof Error ? cause.message : "Metric definition could not be created.")
+  });
+
+  const createMetricObservation = useMutation({
+    mutationFn: () => apiRequest<MetricObservation>(`/api/v1/campaigns/${campaignId}/metric-observations`, {
+      method: "POST",
+      body: {
+        metric_definition_id: metricDefinitionId,
+        value: metricValue,
+        period_start: metricPeriodStart,
+        period_end: metricPeriodEnd,
+        source_name: metricSourceName,
+        source_reference: metricSourceReference,
+        source_snapshot_on: metricSourceSnapshotOn || null,
+        attribution_notes: metricAttributionNotes || null
+      }
+    }),
+    onSuccess: async () => {
+      setMetricValue("");
+      setMetricPeriodStart("");
+      setMetricPeriodEnd("");
+      setMetricSourceName("");
+      setMetricSourceReference("");
+      setMetricSourceSnapshotOn("");
+      setMetricAttributionNotes("");
+      setMetricError("");
+      await invalidateWorkflow(campaign.data?.project_id);
+    },
+    onError: (cause) => setMetricError(cause instanceof Error ? cause.message : "Metric observation could not be recorded.")
   });
 
   const createCost = useMutation({
@@ -301,6 +394,18 @@ export default function CampaignDetailPage() {
     event.preventDefault();
     setError("");
     createCost.mutate();
+  }
+
+  function submitMetricDefinition(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMetricError("");
+    createMetricDefinition.mutate();
+  }
+
+  function submitMetricObservation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMetricError("");
+    createMetricObservation.mutate();
   }
 
   if (campaign.isLoading) return <div className="empty-message">Loading campaign...</div>;
@@ -412,6 +517,91 @@ export default function CampaignDetailPage() {
             </div>}
         </div>
         <div className="campaign-status-note"><WalletCards size={15} /><span>Each campaign uses one ledger currency. Costs are stored as decimal amounts, and totals are derived from charge and credit entries. No foreign-exchange conversion is applied.</span></div>
+      </section>
+
+      <section className="content-panel campaign-metrics-panel">
+        <div className="panel-heading">
+          <div><h2><BarChart3 size={17} /> Campaign performance evidence</h2><p>Store measurements with a versioned definition, reporting period and source reference.</p></div>
+        </div>
+
+        {canDefineMetrics && (
+          <form className="inline-form compact-form campaign-metric-form" onSubmit={submitMetricDefinition}>
+            <div className="panel-subheading"><strong>Define a metric</strong><span>Definitions are versioned. Create a new version when the formula or unit changes.</span></div>
+            <div className="form-row">
+              <label>Metric code<input required minLength={2} maxLength={80} pattern="[a-z0-9]+(_[a-z0-9]+)*" value={metricCode} onChange={(event) => setMetricCode(event.target.value.toLowerCase())} placeholder="engagement_rate" /></label>
+              <label>Display name<input required minLength={2} maxLength={120} value={metricName} onChange={(event) => setMetricName(event.target.value)} placeholder="Engagement rate" /></label>
+            </div>
+            <div className="form-row">
+              <label>Platform<input required minLength={2} maxLength={60} value={metricPlatform} onChange={(event) => setMetricPlatform(event.target.value)} placeholder="instagram" /></label>
+              <label>Unit<input required maxLength={40} value={metricUnit} onChange={(event) => setMetricUnit(event.target.value)} placeholder="%, views, accounts" /></label>
+            </div>
+            <label>Definition / formula notes<textarea rows={2} required minLength={2} maxLength={2000} value={metricDefinitionNotes} onChange={(event) => setMetricDefinitionNotes(event.target.value)} placeholder="State the numerator, denominator and measurement rules." /></label>
+            <div className="form-actions"><button className="primary-button" type="submit" disabled={createMetricDefinition.isPending}>{createMetricDefinition.isPending ? "Saving..." : "Create metric version"}</button></div>
+          </form>
+        )}
+
+        {canManageProject && (
+          <form className="inline-form compact-form campaign-metric-form" onSubmit={submitMetricObservation}>
+            <div className="panel-subheading"><strong>Record an observation</strong><span>Every observation needs a coverage period and a traceable source reference.</span></div>
+            {metricDefinitions.isLoading ? <div className="empty-message">Loading metric definitions...</div> :
+              metricDefinitions.isError ? <div className="empty-message error-text">Metric definitions could not be loaded.</div> :
+              metricDefinitions.data?.length === 0 ? <div className="empty-message">Create a metric definition before recording observations.</div> : (
+                <>
+                  <div className="form-row">
+                    <label>Metric definition<select required value={metricDefinitionId} onChange={(event) => setMetricDefinitionId(event.target.value)}>
+                      <option value="">Select a metric...</option>
+                      {metricDefinitions.data?.map((definition) => (
+                        <option value={definition.id} key={definition.id}>{definition.name} · {definition.code} v{definition.version} ({definition.unit})</option>
+                      ))}
+                    </select></label>
+                    <label>Observed value<input required type="number" step="any" value={metricValue} onChange={(event) => setMetricValue(event.target.value)} placeholder="e.g. 125000" /></label>
+                  </div>
+                  <div className="form-row">
+                    <label>Period start<input required type="date" value={metricPeriodStart} onChange={(event) => setMetricPeriodStart(event.target.value)} /></label>
+                    <label>Period end<input required type="date" min={metricPeriodStart || undefined} value={metricPeriodEnd} onChange={(event) => setMetricPeriodEnd(event.target.value)} /></label>
+                  </div>
+                  <div className="form-row">
+                    <label>Source name<input required minLength={2} maxLength={120} value={metricSourceName} onChange={(event) => setMetricSourceName(event.target.value)} placeholder="Instagram Insights export" /></label>
+                    <label>Source reference<input required minLength={2} maxLength={255} value={metricSourceReference} onChange={(event) => setMetricSourceReference(event.target.value)} placeholder="Report ID, file name or post URL" /></label>
+                  </div>
+                  <div className="form-row">
+                    <label>Source snapshot date<input type="date" value={metricSourceSnapshotOn} onChange={(event) => setMetricSourceSnapshotOn(event.target.value)} /></label>
+                    <label>Attribution notes<input maxLength={2000} value={metricAttributionNotes} onChange={(event) => setMetricAttributionNotes(event.target.value)} placeholder="Optional attribution caveat" /></label>
+                  </div>
+                  <div className="form-actions"><button className="primary-button" type="submit" disabled={createMetricObservation.isPending || !metricDefinitionId}>{createMetricObservation.isPending ? "Recording..." : "Record observation"}</button></div>
+                </>
+              )}
+          </form>
+        )}
+
+        {metricError && <div className="form-error deliverable-error">{metricError}</div>}
+        <div className="campaign-metric-ledger">
+          <div className="panel-subheading"><strong>Recorded observations</strong><span>{metricObservations.data?.length ?? 0} observations</span></div>
+          {metricObservations.isLoading ? <div className="empty-message">Loading performance observations...</div> :
+            metricObservations.isError ? <div className="empty-message error-text">Performance observations could not be loaded.</div> :
+            metricObservations.data?.length === 0 ? <div className="empty-message"><strong>No performance observations recorded.</strong><span>Metrics will appear with their definition version, period and source evidence.</span></div> : (
+              <div className="campaign-metric-list">
+                {metricObservations.data?.map((observation) => (
+                  <article className="campaign-metric-item" key={observation.id}>
+                    <div className="campaign-metric-item-main">
+                      <div className="campaign-metric-item-heading">
+                        <strong>{observation.definition.name}</strong>
+                        <span>{observation.definition.code} · v{observation.definition.version}</span>
+                      </div>
+                      <small>{observation.definition.platform} · {observation.definition.unit}</small>
+                      <span>{formatDate(observation.period_start)} to {formatDate(observation.period_end)}</span>
+                      <span>Source: {observation.source_name} · {observation.source_reference}</span>
+                      {observation.source_snapshot_on && <small>Source snapshot: {formatDate(observation.source_snapshot_on)}</small>}
+                      {observation.attribution_notes && <p>{observation.attribution_notes}</p>}
+                      <small>Recorded by {observation.created_by_name} · {formatDateTime(observation.created_at)}</small>
+                    </div>
+                    <strong className="campaign-metric-value">{String(observation.value)} {observation.definition.unit}</strong>
+                  </article>
+                ))}
+              </div>
+            )}
+        </div>
+        <div className="campaign-status-note"><BarChart3 size={15} /><span>Observations are append-only. Values from different definition versions or units are not combined automatically, and this view does not infer attribution or calculate cross-platform totals.</span></div>
       </section>
 
       <section className="content-panel campaign-deliverables-panel">
