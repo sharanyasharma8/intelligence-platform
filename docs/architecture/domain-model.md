@@ -1,6 +1,6 @@
 # Domain model and data contract direction
 
-This document separates the initial persisted schema from the wider target domain. The first client, brand and campaign tables are now implemented in the active development branch. Client contacts, ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated. Campaign deliverables, reviews and the initial campaign finance ledger are implemented in the active development branch.
+This document separates the initial persisted schema from the wider target domain. The client, brand, campaign and client-contact tables are implemented in the active development branch. Contact records include communication preferences and active/primary status; preferences do not represent consent or authorisation to send messages. Ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated. Campaign deliverables, reviews and the initial campaign finance ledger are implemented in the active development branch.
 
 ## Organisation and access
 
@@ -22,7 +22,7 @@ Use one organisation for the first release. Keep client data partitioned by expl
 |---|---|
 | Client | Organisation-scoped account name, industry, website and creating employee |
 | Brand | Client-owned identity, category and website; organisation scope inherited and enforced through the client relationship |
-| Contact | Client contact and approved communication channels |
+| Contact (implemented baseline) | Client-scoped name, job title, email/phone, preferred channel/language, internal notes, active status, creator/updater and one active primary contact |
 | Project | General work container, owner, status and dates |
 | Project membership | Project access and responsibilities |
 | Task | Title, description, status, priority, due date and project |
