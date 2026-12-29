@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from daurcomm_api.models import (
     CampaignCostType,
-    CampaignMetricDefinition,
     CampaignStatus,
     CampaignType,
     CommunicationChannel,
