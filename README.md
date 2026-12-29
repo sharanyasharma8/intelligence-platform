@@ -142,10 +142,13 @@ The `feature/identity-project-workspace` branch builds the operational foundatio
 - An append-only campaign ledger records charges and credits with category, incurred date, optional invoice/source reference and creator.
 - The API calculates charges, credits, net spend and remaining budget from ledger entries. Campaign currency is locked after the first cost entry; no foreign-exchange conversion is applied.
 - Campaign detail includes a budget editor, cost/credit entry form and cost ledger.
+- Organisation-scoped campaign metric definitions use versioned codes, platforms, units and formula notes. Definition changes create a new version rather than editing historical meaning.
+- Append-only campaign metric observations retain value, definition version, reporting period, source name/reference, optional source snapshot date, attribution notes and recorder.
+- Campaign performance observations are displayed individually. Values across different units or definition versions are not aggregated or presented as reconciled results.
 
 These features are under active development in open draft PRs and are not merged into `main`. The latest tested code head `d49894446cacbc920588560fb5682198882a37c7` passed backend Ruff and all 23 API tests, frontend typecheck/build, and Docker Compose migration/startup/readiness checks on 29 December 2026 ([Actions run](https://github.com/sharanyasharma8/intelligence-platform/actions/runs/52516468582)). Phase 2 remains in progress: campaign metric contracts, source provenance and reconciled reporting remain outstanding.
 
-Not implemented yet: campaign metric contracts and reconciled reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, performance reporting, and the broader organisation-wide audit trail. These remain explicit roadmap milestones.
+Not implemented yet: reconciled campaign performance reporting, brief upload and extraction, historical data ingestion, creator records and recommendations, email/calendar integrations, durable background workflows, and the broader organisation-wide audit trail. The metric observation ledger is not yet a source-reconciliation or reporting engine.
 
 ## Local development
 
