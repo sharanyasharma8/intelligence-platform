@@ -195,7 +195,10 @@ async def create_campaign_metric_observation(
         )
     )
     if definition is None:
-        raise HTTPException(status_code=422, detail="The selected metric definition is unavailable.")
+        raise HTTPException(
+            status_code=422,
+            detail="The selected metric definition is unavailable.",
+        )
 
     observation = CampaignMetricObservation(
         organization_id=user.organization_id,
