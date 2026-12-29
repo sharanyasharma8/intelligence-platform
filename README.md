@@ -18,6 +18,9 @@ This is an integrated operations system, not a generic HRMS or a collection of d
 ## Product and architecture decisions
 
 - [Product brief and definition of done](docs/product/product-brief.md)
+- [Marketing intelligence product scope](docs/product/marketing-intelligence.md)
+- [Marketing intelligence data contract](docs/architecture/marketing-intelligence-data-contract.md)
+- [Marketing intelligence implementation plan](docs/development/marketing-intelligence-implementation-plan.md)
 - [Platform architecture and business impact blueprint](docs/platform-blueprint.md)
 - [Target system architecture](docs/architecture/target-architecture.md)
 - [Domain model direction](docs/architecture/domain-model.md)
