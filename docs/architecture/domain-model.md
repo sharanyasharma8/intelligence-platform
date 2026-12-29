@@ -2,6 +2,8 @@
 
 This document separates the initial persisted schema from the wider target domain. Client, brand, campaign, client-contact, campaign metric definition and campaign metric observation tables are implemented in the active development branch. Contact preferences do not represent consent or authorisation to send messages. Metric definitions are versioned and immutable through the application API; observations are append-only and retain their definition version, unit, coverage period and source reference. The current observation ledger does not reconcile sources or aggregate values across units/versions. Ingestion and intelligence concepts remain design direction and must be confirmed with DaurComm before they are migrated. Campaign deliverables, reviews and the initial campaign finance ledger are also implemented.
 
+The proposed creator, platform-account, source-import, creator-level performance, attribution and experiment entities are specified separately in the [marketing intelligence data contract](marketing-intelligence-data-contract.md). They are not part of the current persisted schema.
+
 ## Organisation and access
 
 | Concept | Key information |
