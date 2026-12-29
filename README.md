@@ -27,6 +27,7 @@ This is an integrated operations system, not a generic HRMS or a collection of d
 - [Foundation review](docs/architecture/foundation-review.md)
 - [Delivery roadmap and milestone exit criteria](docs/development/roadmap.md)
 - [Security and data handling](docs/security/data-handling.md)
+- [AI controls, trust boundaries and evaluation](docs/security/ai-controls.md)
 - [Akamai deployment and cost guardrails](docs/architecture/akamai-deployment.md)
 - [ADR: modular monolith](docs/architecture/decisions/0001-modular-monolith.md)
 
