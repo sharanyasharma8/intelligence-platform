@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from daurcomm_api.api.routes.activity import router as activity_router
 from daurcomm_api.api.routes.auth import router as auth_router
 from daurcomm_api.api.routes.campaign_finance import router as campaign_finance_router
+from daurcomm_api.api.routes.campaign_metrics import router as campaign_metrics_router
 from daurcomm_api.api.routes.campaigns import router as campaigns_router
 from daurcomm_api.api.routes.clients import router as clients_router
 from daurcomm_api.api.routes.deliverables import router as deliverables_router
@@ -18,6 +19,7 @@ api_router.include_router(activity_router)
 api_router.include_router(clients_router)
 api_router.include_router(campaigns_router)
 api_router.include_router(campaign_finance_router)
+api_router.include_router(campaign_metrics_router)
 api_router.include_router(deliverables_router)
 api_router.include_router(auth_router)
 api_router.include_router(organization_router)
