@@ -20,7 +20,7 @@ def main() -> None:
     if args.split:
         records = [record for record in records if record.get("split") == args.split]
     predictions = {}
-    for line_number, raw in enumerate(
+    for _line_number, raw in enumerate(
         Path(args.predictions).read_text(encoding="utf-8").splitlines(), 1
     ):
         if not raw.strip():
