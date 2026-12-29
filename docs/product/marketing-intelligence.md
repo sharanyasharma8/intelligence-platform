@@ -211,3 +211,10 @@ The first release is accepted only when:
 - Treating attribution as causation.
 - Training client-specific models on data without documented authority.
 - Claiming campaign ROI improvements or time savings before a measured pilot.
+
+
+## AI safety and governance
+
+The AI-enabled campaign workflow must comply with the [AI controls, trust boundaries and evaluation specification](../security/ai-controls.md). In particular, creator rankings must be explainable and source-backed; brief extraction must preserve field-level evidence and support abstention; client data must be permission-filtered before retrieval; and external actions must remain approval-controlled.
+
+The AI controls specification is design-only. Its PII, adversarial-document, fairness, audit and model-monitoring controls are not currently claimed as shipped functionality.
