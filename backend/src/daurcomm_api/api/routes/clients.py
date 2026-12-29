@@ -234,18 +234,33 @@ async def update_client_contact(
     if isinstance(effective_channel, CommunicationChannel):
         effective_channel = effective_channel.value
     if not effective_email and not effective_phone:
-        raise HTTPException(status_code=422, detail="A contact must have an email address or phone number.")
+        raise HTTPException(
+            status_code=422,
+            detail="A contact must have an email address or phone number.",
+        )
     if effective_channel == CommunicationChannel.EMAIL.value and not effective_email:
-        raise HTTPException(status_code=422, detail="An email address is required for the email preference.")
-    if effective_channel in {CommunicationChannel.PHONE.value, CommunicationChannel.WHATSAPP.value} and not effective_phone:
-        raise HTTPException(status_code=422, detail="A phone number is required for this preference.")
+        raise HTTPException(
+            status_code=422,
+            detail="An email address is required for the email preference.",
+        )
+    if (
+        effective_channel in {CommunicationChannel.PHONE.value, CommunicationChannel.WHATSAPP.value}
+        and not effective_phone
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="A phone number is required for this preference.",
+        )
 
     if changes.get("is_active") is False:
         changes["is_primary"] = False
     effective_active = changes.get("is_active", contact.is_active)
     effective_primary = changes.get("is_primary", contact.is_primary)
     if effective_primary and not effective_active:
-        raise HTTPException(status_code=422, detail="An inactive contact cannot be the primary contact.")
+        raise HTTPException(
+            status_code=422,
+            detail="An inactive contact cannot be the primary contact.",
+        )
 
     if effective_primary:
         await _demote_primary_contacts(
