@@ -45,3 +45,10 @@ Email sending, calendar writes, social publishing and other external side effect
 ## Data minimisation
 
 Collect only information needed for the stated business workflow. Define retention and deletion rules with DaurComm before importing real records. Restrict access to employee and client information.
+
+
+## AI-specific control design
+
+The detailed AI security and evaluation requirements are maintained in [AI controls, trust boundaries and evaluation](ai-controls.md). That document distinguishes the current application foundation from proposed controls, including PII detection and masking, prompt-injection defence, malicious-file handling, evidence-grounded extraction, human approval, recommender fairness, auditability, monitoring and model versioning.
+
+Do not treat a design requirement as an implemented control. Each control must have an owner, a test, an operational response and an acceptance record before the relevant AI workflow is enabled for a real client.
